@@ -181,3 +181,7 @@ kbd{font:750 calc(18*var(--u))/1 var(--text);border-radius:calc(4*var(--u));clip
 @media(max-height:520px){#title .mast{width:36vw;bottom:31vh}#title .keys{bottom:12vh}}
 #hud:has(#open.l2,#open.l3,#open.l4,#open.fl) #route p{opacity:.86}
 #ui.clean #hud{background:none}
+#open.l5{opacity:1;color:var(--amber)}
+#open.l5 kbd{background:var(--amber)}
+#title p{gap:.75em;letter-spacing:.14em}#title p i{width:1.75em}
+@media(max-height:520px){#pause .row{padding-block:calc(3*var(--u))}}

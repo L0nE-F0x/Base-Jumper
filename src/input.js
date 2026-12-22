@@ -26,6 +26,12 @@ export class Input {
     let live = false; for (let i = 0; i < 16; i++) { const d = !!g.buttons[i]?.pressed, w = this.prev[i]; if (d !== !!w) { if (d) { live = true; this.use('pad'); } if (PAD[i]) this.on((d ? '' : '-') + PAD[i], 'pad'); } this.prev[i] = d; }
     const x = g.axes[0], y = g.axes[1]; if (Math.hypot(x, y) > 0.4 || Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.4) this.use('pad'); const sx = Math.abs(x) > 0.6 ? Math.sign(x) : 0, sy = Math.abs(y) > 0.6 ? Math.sign(y) : 0; if (sx && sx !== this.sx) this.on(sx < 0 ? 'left' : 'right', 'stick'); if (sy && sy !== this.sy) this.on(sy < 0 ? 'up' : 'down', 'stick'); this.sx = sx; this.sy = sy; return live;
   }
+  pulse(strength,duration) {
+    const motor=this.pad?.vibrationActuator;
+    if(this.device!=='pad'||!motor?.playEffect||!this.set.shake) return;
+    const k=strength*this.set.shake;
+    try { motor.playEffect('dual-rumble',{duration,strongMagnitude:k,weakMagnitude:k*0.72})?.catch(()=>{}); } catch { /* optional hardware */ }
+  }
   sample(dt, canopy) { // x: bank, y: -1 dive .. 1 pull up, brake: both toggles
     const o = this.out, inv = this.set.invert ? -1 : 1, tx = this.h('KeyD', 'ArrowRight') - this.h('KeyA', 'ArrowLeft'), ty = (this.h('KeyS', 'ArrowDown') - this.h('KeyW', 'ArrowUp')) * inv; const go = (v, t, up, down) => { const r = (t === 0 || Math.sign(t) !== Math.sign(v) ? down : up) * dt; return v < t ? Math.min(t, v + r) : Math.max(t, v - r); }; this.kx = go(this.kx, tx, 4.6, 8); this.ky = go(this.ky, ty, 4.2, 7);
     const k = Math.exp(-dt * 0.85); this.mx *= k; this.my *= k; const md = (v) => { const a = Math.abs(v); return a < 0.04 ? 0 : Math.sign(v) * Math.pow((a - 0.04) / 0.96, 1.15); }; const g = this.pad, px = g ? zone(g.axes[0]) : 0, py = g ? zone(g.axes[1]) : 0; const steer = this.locked && !canopy;

@@ -24,3 +24,49 @@ export class Motes {
     m.positionNode = Fn(() => { const c = fract(q.xyz.sub(cameraPosition).div(B)).mul(B).sub(B / 2).toVar(), w = cameraPosition.add(c).toVar(); const L = length(c), tail = this.vel.mul(0.020), d = normalize(this.vel.add(vec3(0, 1e-4, 0))), side = normalize(cross(d, c)); vf.assign(vec3(P.x, smoothstep(B / 2, 8, L).mul(smoothstep(1.2, 3.6, L)), q.w)); return w.add(tail.mul(P.y.sub(0.5))).add(side.mul(P.x).mul(max(0.004, L.mul(0.00075)))); })();
     m.fragmentNode = Fn(() => vec4(vec3(1.5, 1.45, 1.35), max(0,float(1).sub(vf.x.mul(vf.x))).mul(vf.y).mul(this.amt).mul(vf.z.mul(0.7).add(0.3))))(); this.mesh = new T.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 46; }
 }
+
+// Thin condensation curls peeling off the gloves when the wing is loaded.
+// Evaluate in world space so roll, bank and the two arms can move independently.
+export class Vortices {
+  constructor(env) {
+    const g = new T.BufferGeometry(), pos = [], index = [], steps=30;
+    for(const side of [-1,1]) {
+      for(let i=0;i<=steps;i++){
+        const a=pos.length/3;
+        for(const across of [-1,1]) pos.push(across,i/steps,side);
+        if(i<steps) index.push(a,a+1,a+2,a+1,a+3,a+2);
+      }
+    }
+    g.setAttribute('position', new T.Float32BufferAttribute(pos,3)); g.setIndex(index);
+    const vector = ()=>uniform(new T.Vector3());
+    const left=this.left=vector(), right=this.right=vector(), axis=this.axis=vector();
+    const strength=this.strength=uniform(0);
+    const m = new T.NodeMaterial(), info=attribute('position','vec3'), v=varying(vec2(),'wake');
+    m.transparent=true; m.depthWrite=false; m.side=T.DoubleSide;
+    m.positionNode=Fn(()=>{
+      const age=info.y, sign=info.z;
+      const start=mix(left,right,sign.mul(0.5).add(0.5));
+      const span=normalize(right.sub(left)), lift=normalize(cross(axis,span));
+      const phase=age.mul(9).sub(env.time.mul(27)).add(sign);
+      const center=start.sub(axis.mul(age.mul(4.1)))
+        .add(span.mul(sign).mul(age).mul(sin(phase).mul(0.038).add(0.14)))
+        .add(lift.mul(age).mul(sin(phase.add(1.57)).mul(0.051).sub(0.21)));
+      v.assign(info.xy);
+      return center.add(normalize(cross(axis,cameraPosition.sub(center))).mul(info.x).mul(age.mul(0.046).add(0.009)));
+    })();
+    m.fragmentNode=Fn(()=>{
+      const fade=smoothstep(0,0.07,v.y).mul(smoothstep(0.97,0.14,v.y));
+      return vec4(vec3(1.05,1.12,1.22),max(0,float(1).sub(v.x.mul(v.x))).mul(fade).mul(strength));
+    })();
+    this.mesh = new T.Mesh(g,m); this.mesh.frustumCulled=false; this.mesh.renderOrder=45;
+  }
+  update(g,amount) {
+    this.mesh.visible = amount>0.005 && !g.chase.first;
+    if(!this.mesh.visible) return;
+    this.strength.value = amount;
+    const B=g.body;
+    this.left.value.copy(B.gl[0].position).applyQuaternion(B.root.quaternion).add(g.p);
+    this.right.value.copy(B.gl[1].position).applyQuaternion(B.root.quaternion).add(g.p);
+    this.axis.value.fromArray(g.f.v).normalize();
+  }
+}

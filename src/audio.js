@@ -9,7 +9,16 @@ export class Audio {
     const c = this.ctx, g = (v = 1, to = null) => { const n = c.createGain(); n.gain.value = v; if (to) n.connect(to); return n; }; this.g = g;
     // one chain for everything: volume, glue, make-up, ceiling, soft edge
     const clip = c.createWaveShaper(), N = 1025, cv = new Float32Array(N); for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x); cv[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.17 * Math.tanh((a - 0.8) / 0.17)); } clip.curve = cv; clip.connect(c.destination); const comp = (th, ra, kn, at, re) => { const n = c.createDynamicsCompressor(); n.threshold.value = th; n.ratio.value = ra; n.knee.value = kn; n.attack.value = at; n.release.value = re; return n; }; const lim = comp(-2.5, 20, 0, 0.001, 0.07), make = g(0.86), glue = comp(-15, 3, 14, 0.008, 0.2); lim.connect(clip); make.connect(lim); glue.connect(make); this.master = g(0, glue); this.out = clip; this.master.gain.setTargetAtTime(this.level(), c.currentTime, 0.25);
-    const bus = () => { const duck = g(1, this.master), vol = g(1, duck); return { in: vol, duck: duck.gain, vol: vol.gain }; }; this.wind = bus(); this.world = bus(); this.fx = bus(); this.ui = bus();
+    const bus = () => { const duck = g(1, this.master), vol = g(1, duck); return { in: vol, duck: duck.gain, vol: vol.gain }; }; this.wind = bus(); this.world = bus(); this.fx = bus(); this.ui = bus(); this.music = bus();
+    this.music.vol.value=0; this.beat=0; this.phrase=0;
+    // A single early reflection from the nearest wall. Keep it off the
+    // warning bus and out of its own input, so it can never feed back.
+    const back=c.createDelay(0.32), cut=c.createBiquadFilter();
+    cut.type='lowpass'; cut.frequency.value=1800;
+    const wet=g(0), panner=c.createStereoPanner();
+    this.wind.in.connect(back); back.connect(cut); cut.connect(wet);
+    wet.connect(panner); panner.connect(this.master);
+    this.echo={time:back.delayTime,gain:wet.gain,pan:panner.pan,cut:cut.frequency};
     // noise of three colours in lengths that never line up
     const mk = (sec, f) => { const n = (sec * c.sampleRate) | 0, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); f(d, n); const k = (0.25 * c.sampleRate) | 0; for (let i = 0; i < k; i++) { const w = i / k; d[n - k + i] = d[n - k + i] * Math.cos((w * Math.PI) / 2) + d[i] * Math.sin((w * Math.PI) / 2); } let m = 0; for (let i = 0; i < n; i++) m += d[i]; m /= n; let e = 0; for (let i = 0; i < n; i++) { d[i] -= m; e += d[i] * d[i]; } e = 0.2 / Math.sqrt(e / n); for (let i = 0; i < n; i++) d[i] *= e; b.k = k / c.sampleRate; return b; }; const r = this.rnd;
     this.white = mk(5.3, (d, n) => { for (let i = 0; i < n; i++) d[i] = r() * 2 - 1; }); this.pink = mk(9.7, (d, n) => { let a = 0, b = 0, e = 0; for (let i = 0; i < n; i++) { const w = r() * 2 - 1; a = 0.99765 * a + w * 0.099046; b = 0.963 * b + w * 0.2965164; e = 0.57 * e + w * 1.0526913; d[i] = a + b + e + w * 0.1848; } }); this.brown = mk(13.1, (d, n) => { let a = 0; for (let i = 0; i < n; i++) { a = a * 0.9965 + (r() * 2 - 1) * 0.06; d[i] = a; } });
@@ -45,13 +54,40 @@ export class Audio {
     if (!this.on || !this.ctx) return; this.t += dt; const now = this.ctx.currentTime, L = this.L, f = g.f, S = g.state, air = S === 'air', can = air && f.mode === 'canopy', sm = (k, v, r = 6) => (this.sm[k] = damp(this.sm[k] ?? v, v, r, dt || 0.016)); const quiet = g.paused ? 0.25 : 1, sp = sm('sp', air ? f.speed : 0, 7), s = clamp(sp / 80, 0, 1.15), t = this.t, gust = 0.5 + 0.28 * Math.sin(t * 0.9 + Math.sin(t * 0.31) * 2) + 0.22 * Math.sin(t * 2.3 + Math.sin(t * 0.7) * 1.4), set = (p, v, k = 0.05) => p.setTargetAtTime(v, now, k); const w = can ? 0.55 : 1, pull = sm('pull', air && !can ? Math.max(0, f.pitch) + Math.abs(f.bank) * 0.35 : 0, 5);
     set(L.rumble.v, 0.36 * Math.pow(s, 2.1) * w * quiet); set(L.rumble.f, 80 + 130 * s); const base = 1.22 * Math.pow(s, 1.55) * w * quiet; set(L.left.v, base * (0.86 + 0.22 * gust)); set(L.right.v, base * (1.08 - 0.22 * gust)); set(L.left.f, 230 + 620 * s + 60 * gust); set(L.right.f, 250 + 640 * s - 50 * gust); set(L.air.v, 0.55 * Math.pow(s, 2.5) * quiet * w); set(L.air.f, 1300 + 1100 * s);
     const near = sm('near', air && !can ? sstep(26, 3, f.near) : 0, 9); set(L.rock.v, 2.9 * near * Math.pow(s, 1.3) * (0.7 + 0.3 * Math.sin(t * 17 + Math.sin(t * 5))) * quiet, 0.03); set(L.rock.f, 380 + 520 * near + 200 * s, 0.03); if (f.nearPt && near > 0.02) { const dx = f.nearPt[0] - f.p[0], dz = f.nearPt[2] - f.p[2]; set(L.rock.p, clamp((dx * -f.h[1] + dz * f.h[0]) / 12, -0.8, 0.8), 0.04); }
-    const op = air && f.open > 0 && !can ? sstep(0.1, 0.4, f.open) : 0; set(L.cloth.v, ((can ? 0.10 + 0.10 * sstep(9, 17, f.speed) : 0.34 * Math.pow(s, 1.25) * (0.75 + pull * 0.7)) + op * 0.4) * quiet); set(L.cloth.f, can ? 420 : 240 + 260 * s + op * 200); set(L.cloth.r1, (can ? 9 : 17) + 15 * s + 3 * gust); set(L.cloth.r2, (can ? 14 : 29) + 19 * s);
+    const wall=this.echo;
+    set(wall.time,0.009+2*Math.min(f.near,38)/343,0.095);
+    set(wall.gain,near*(0.22+0.27*s)*(1-f.open),0.045);
+    set(wall.pan,clamp(L.rock.p.value*1.35,-0.97,0.97),0.024);
+    set(wall.cut,920+near*2550);
+    const group=air&&!can&&!f.open ? g.score.mult : 1;
+    if (group>(this.lastGroup||1)) this.play(this.str[group],0.16,0,0,this.ui.in);
+    this.lastGroup=group;
+    this.underscore(g,dt,can,now);
+    const op = air && f.open > 0 && !can ? sstep(0.1, 0.4, f.open) : 0; set(L.cloth.v, ((can ? 0.10 + 0.10 * sstep(9, 17, f.speed) : 0.34 * Math.pow(s, 1.25) * (0.75 + pull * 0.85 + near*0.85)) + op * 0.4) * quiet); set(L.cloth.f, can ? 420 : 240 + 260 * s + op * 200); set(L.cloth.r1, (can ? 9 : 17) + 15 * s + 3 * gust); set(L.cloth.r2, (can ? 14 : 29) + 19 * s);
     // the place itself
     const c = g.cam.position, still = sm('still', air && !can ? 0.15 : can ? 0.75 : 1, 1.6) * (S === 'crash' ? 0.4 : 1) * quiet, high = sstep(250, 1100, c.y); set(L.breeze.v, (0.22 + 0.28 * gust) * still * (0.45 + 0.75 * high)); set(L.breeze.f, 240 + 190 * gust); set(L.hush.v, 0.030 * still * (0.4 + gust) * (0.4 + high));
     this.scan = (this.scan || 0) - dt; if (this.scan <= 0) { this.scan = 0.2; let q = 0, pn = 0; const fx = -g.cam.matrixWorld.elements[8], fz = -g.cam.matrixWorld.elements[10], rl = Math.hypot(fx, fz) || 1, side = (x, z) => { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz) || 1; return ((dx * -fz + dz * fx) / rl / d) * Math.min(1, d / 30); }; for (const w2 of this.water?.fallList || []) { let bd = 1e9, bp = null; for (const p of w2.line || [w2.top, w2.end]) { const d = Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z); if (d < bd) { bd = d; bp = p; } } const a = (w2.name ? 1 : 0.55) / (1 + Math.pow(bd / 85, 1.55)); q += a; pn += a * side(bp[0], bp[2]); } this.fq = q; this.fp = q ? pn / q : 0; let rd = 1e9, rp = null; for (const p of this.water?.line || []) { const d = Math.hypot(p[0] - c.x, p[2] - c.y, p[1] - c.z); if (d < rd) { rd = d; rp = p; } } this.rq = rp ? 1 / (1 + Math.pow(rd / 42, 1.7)) : 0; this.rp = rp ? side(rp[0], rp[1]) : 0; let best = 0; for (let a = 0; a < 8; a++) { const x = c.x + Math.cos(a * 0.785) * 45, z = c.z + Math.sin(a * 0.785) * 45; if (this.ground.height(x, z) < 0.1) best++; } this.sq = c.y < 90 ? (best > 0 ? 1 : 0) * sstep(90, 6, c.y) : 0; }
     const deaf = air && !can ? 0.55 : 1; set(L.falls.v, 0.95 * sm('fq', this.fq, 3) * deaf * quiet, 0.1); set(L.fallLow.v, 0.24 * this.sm.fq * deaf * quiet, 0.1); set(L.falls.f, 500 + 1500 * sstep(0.02, 0.5, this.sm.fq)); set(L.falls.p, clamp(sm('fp', this.fp, 4), -0.8, 0.8)); set(L.river.v, 0.46 * sm('rq', this.rq, 3) * deaf * quiet * (0.85 + 0.15 * Math.sin(t * 3.1))); set(L.river.p, clamp(sm('rp', this.rp, 4), -0.8, 0.8)); set(L.shore.v, 0.30 * sm('sq', this.sq || 0, 2) * deaf * quiet * (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9 + Math.sin(t * 0.23) * 3), 2)));
     // now and then a bird, and bells on the sheep in the valley
     if (!g.paused && (can || S === 'down' || S === 'result') && c.y < 260) { this.bird -= dt; this.bell -= dt; const lo = sstep(260, 30, c.y); if (this.bird <= 0) { this.bird = 2.2 + this.rnd() * 6; this.sing(lo * 0.075); } if (this.bell <= 0) { this.bell = 1.6 + this.rnd() * 7; this.ring(lo * 0.06); } } else if (!g.paused && (S === 'edge' || S === 'title')) { this.bird -= dt; if (this.bird <= 0) { this.bird = 9 + this.rnd() * 14; this.pipit(0.034); } } }
+  underscore(g,dt,can,now) {
+    // Let the wind take over completely in the suit. Return to a slow
+    // suspended chord when the canopy has settled, leaving room for flare.
+    const edge=g.state==='edge', flying=can && g.f.agl>20;
+    const on=(edge||flying)&&!g.paused;
+    this.music.vol.setTargetAtTime(on?this.set.music:0,now,on?0.65:0.22);
+    if(!on) { this.beat=0; this.phrase=0; return; }
+    this.beat-=dt;
+    if(this.beat>0) return;
+    const n=this.phrase++%8, seq=[0,3,5,1,3,6,5,3], side=n%2?-1:1;
+    this.beat=[2.25,0.75,3,1.5,2.25,0.75,1.5,3][n];
+    this.play(this.str[seq[n]],0.11,0,side*0.28,this.music.in);
+    this.play(this.str[seq[n]],0.036,0.37,-side*0.63,this.music.in);
+    if(n===0||n===3||n===6) {
+      const bass=[110,138.59,82.41][n/3];
+      for(const k of [1,1.502,2.001]) this.tone(bass*k,bass*k*0.998,{a:1.15,d:5.9,v:0.037/k,pan:side*(k-1)*0.58,to:this.music.in});
+    }
+  }
   sing(v) { const p = (this.rnd() - 0.5) * 1.5, n = 7 + (this.rnd() * 5 | 0), k = 0.9 + this.rnd() * 0.25; let t = 0; for (let i = 0; i < n; i++) { const f = (4300 - i * 235) * k * (1 + (this.rnd() - 0.5) * 0.03); this.tone(f * 1.08, f, { t, a: 0.012, d: 0.075 + i * 0.006, v: v * (0.5 + 0.5 * Math.sin(((i + 1) / (n + 1)) * Math.PI)), pan: p, to: this.world.in }); t += 0.105 + i * 0.007; } }
   pipit(v) { const p = (this.rnd() - 0.5) * 1.6, n = 2 + (this.rnd() * 3 | 0); for (let i = 0; i < n; i++) this.tone(4700, 5200, { t: i * 0.19, a: 0.008, d: 0.06, v, pan: p, to: this.world.in }); }
   ring(v) { const p = (this.rnd() - 0.5) * 1.6, f = 610 + (this.rnd() * 4 | 0) * 74, n = 1 + (this.rnd() * 3 | 0); for (let i = 0; i < n; i++) { const t = i * (0.34 + this.rnd() * 0.12); [[1, 1, 0.55], [2.41, 0.5, 0.32], [3.87, 0.28, 0.2]].forEach(([m, a, d]) => this.tone(f * m, f * m * 0.998, { t, a: 0.003, d, v: v * a * (1 - i * 0.2), pan: p, to: this.world.in })); } }
