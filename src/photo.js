@@ -11,6 +11,18 @@ export class Photo {
     this.bar.id='photo';
     this.bar.dataset.ui='1';
     this.bar.innerHTML='<b>Photo mode</b><span>Drag to orbit &nbsp; · &nbsp; Scroll to zoom</span><button data-a="capture">Save PNG</button><button data-a="photo">Back</button>';
+    // A pinch can suppress the following synthetic click. Handle a touch
+    // release directly and discard only its matching compatibility click.
+    let lastTouch = -Infinity;
+    this.bar.addEventListener('pointerup', e => {
+      const button = e.target.closest('button');
+      if (!button || e.pointerType !== 'touch' || !button.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+      lastTouch = performance.now();
+      game.ui.on(button.dataset.a, 'button');
+    });
+    this.bar.addEventListener('click', e => {
+      if (e.detail && performance.now() - lastTouch < 500) e.stopPropagation();
+    });
     game.ui.root.append(this.bar);
   }
   enter() {
@@ -32,7 +44,7 @@ export class Photo {
     this.orbit=new T.Spherical().setFromVector3(offset);
     this.orbit.radius=canopy?14:clamp(this.orbit.radius,3.4,8);
     this.fov=canopy?49:42;
-    this.bar.querySelector('span').textContent=input.device==='pad'?'Stick to orbit · Triggers to zoom · B to return':'Drag to orbit · Scroll to zoom · H to hide';
+    this.bar.querySelector('span').textContent=input.device==='touch'?'Drag to orbit · Pinch to zoom':input.device==='pad'?'Stick to orbit · Triggers to zoom · B to return':'Drag to orbit · Scroll to zoom · H to hide';
     ui.root.classList.add('photo');
     input.wheel=input.lookX=input.lookY=0;
     this.update(0);
@@ -60,7 +72,7 @@ export class Photo {
     }
     eye.y=Math.max(0.35,eye.y);
     cam.lookAt(this.focus);
-    cam.fov=this.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.fov=Math.min(120,Math.atan(Math.tan(this.fov*Math.PI/360)*clamp(.9/cam.aspect,1,2))*360/Math.PI); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   capture() {
     this.draw();

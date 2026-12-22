@@ -1,3 +1,4 @@
+import { Touch } from './touch.js';
 import { Photo } from './photo.js';
 import { scree, ravens } from './world/alpine.js';
 import * as THREE from 'three/webgpu';
@@ -62,9 +63,11 @@ async function boot() {
   if (dev.has('q')) apply(dev.get('q'));
   mark('ready'); console.info('Quality', level, 'benchmark', G.bench?.toFixed?.(1), 'ms;', marks.join(', '));
   // ---- buttons
-  const flying = () => ['run', 'air'].includes(game.state), pause = (on, title) => { if (game.paused === on) return; game.paused = on; ui.pause(on, title); if (!on && game.state === 'edge') ui.pick(game.line); if (on) { input.unlock(); input.release(); } else if (flying()) input.lock(); audio.ok(); };
+  const flying = () => ['run', 'air'].includes(game.state), pause = (on, title) => { if (game.paused === on) return; game.paused = on; ui.pause(on, title); if (!on && game.state === 'air') input.touch.mode(game.f.mode === 'canopy' ? 'canopy' : 'air'); if (!on && game.state === 'edge') ui.pick(game.line); if (on) { input.unlock(); input.release(); } else if (flying()) input.lock(); audio.ok(); };
   const go = () => { input.lock(); audio.ok(); }; const leave = () => { if (game.paused) pause(false); input.unlock(); game.toEdge('edge', true); audio.ok(); };
   const photo = G.photo = new Photo(game,draw);
+  input.touch = new Touch(input, game, photo);
+  ui.device(input.device);
   const act = (a, src) => {
     if (photo.active) {
       if (a === 'capture') photo.capture();
@@ -81,14 +84,18 @@ async function boot() {
       pause(true,'Paused');
       photo.enter(); return;
     }
-    if (a[0] === '-') return; if (!['blur', 'device', 'padlost', 'unlocked', 'hover'].includes(a)) audio.start(); if (a === 'device') return ui.device(input.device); if (a === 'mute') { audio.muted = !audio.muted; audio.volume(); return ui.say(audio.muted ? 'Sound off' : 'Sound on'); } if (a === 'full') { const d = document; if (d.fullscreenElement) d.exitFullscreen?.(); else d.documentElement.requestFullscreen?.().catch(() => {}); return; } if (a === 'hud') return ui.root.classList.toggle('clean');
+    if (a[0] === '-') return; if (!['blur', 'device', 'padlost', 'unlocked', 'hover'].includes(a)) audio.start(); if (a === 'device') return ui.device(input.device); if (a === 'mute') { audio.muted = !audio.muted; audio.volume(); return ui.say(audio.muted ? 'Sound off' : 'Sound on'); } if (a === 'full') {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else document.documentElement.requestFullscreen?.().catch(() => ui.say('Full screen unavailable'));
+      return;
+    } if (a === 'hud') return ui.root.classList.toggle('clean');
     if (a === 'padlost') { if (flying()) { pause(true); ui.say('Gamepad disconnected'); } return; } if (a === 'blur' || a === 'unlocked') { if (flying()) pause(true); return; } if (game.paused) { if (a === 'pause' || a === 'back') pause(false); else ui.key(a); return; } if (a === 'pause') return pause(true, flying() ? 'Paused' : 'Settings');
     const s = game.state; if (a === 'line' || a === 'hover') { if (s === 'edge') { const l = LINES[src]; game.choose(l); } return; } if (a === 'again') { if (s === 'title') return; go(); return game.again(); } if (a === 'lines' || (a === 'back' && s !== 'title' && s !== 'edge')) { if (s !== 'title' && s !== 'edge') leave(); return; } if (a === 'view') { game.chase.first = !game.chase.first; game.chase.snap(); return; } if (/^n\d/.test(a)) { if (s === 'edge') game.choose(+a[1] - 1); return; }
     if (s === 'title') { if (['act', 'ok', 'click'].includes(a)) { game.toEdge('edge', false); audio.ok(); } return; } if (s === 'edge') { const i = LINES.indexOf(game.line); if (a === 'up' || a === 'left') game.choose(i - 1); if (a === 'down' || a === 'right') game.choose(i + 1); if (a === 'act' || a === 'ok') { go(); game.jump(); } return; } if (s === 'air' && (a === 'act' || (a === 'click' && (input.btn & 1)))) return game.act(); if (game.shown && (a === 'act' || a === 'ok')) { go(); game.again(); } };
   input.on = act; ui.on = act; ui.tick = () => audio.tick(); const line0 = LINES.find((l) => l.id === (dev.get('play') || store.get('line'))); game.choose(line0 || LINES[0], true);
   const yes = (v) => (v ? 'On' : 'Off'), S = (k, f) => ({ get: () => set[k], set: (v) => { set[k] = v; keep(); f?.(v); } });
-  ui.buildPause([{ name: 'Quality', type: 'pick', opts: ['auto', ...ORDER], show: (v) => (v === 'auto' ? `Auto (${QUALITY[level].name})` : QUALITY[v].name), get: () => set.quality, set: (v) => { set.quality = v; auto = v === 'auto'; keep(); apply(auto ? recommended : v); } }, { name: 'Sound', type: 'range', min: 0, max: 1, step: 0.05, ...S('volume', () => audio.volume()) }, { name: 'Music', type: 'range', min: 0, max: 1, step: 0.05, ...S('music') }, { name: 'Mouse speed', type: 'range', min: 0.3, max: 2.5, step: 0.1, ...S('sens') }, { name: 'Up and down', type: 'pick', opts: [false, true], show: (v) => (v ? 'Reversed' : 'Normal'), ...S('invert') }, { name: 'Field of view', type: 'range', min: 58, max: 90, step: 1, ...S('fov') }, { name: 'Camera shake', type: 'range', min: 0, max: 1, step: 0.1, ...S('shake') }, { name: 'Speed blur', type: 'range', min: 0, max: 1, step: 0.1, ...S('blur') }, { name: 'Fjordlinja assist', type: 'pick', opts: [true,false], show: yes, ...S('assist') }, { name: 'Show the line', type: 'pick', opts: [true, false], show: yes, ...S('guide') }, { name: 'Frame counter', type: 'pick', opts: [false, true], show: yes, ...S('fps') }],
-    [{ name: 'Continue', go: () => pause(false) }, { name: 'Start again', go: () => { pause(false); go(); game.again(); } }, { name: 'Choose a line', go: () => leave() }, { name: 'Full screen', go: () => act('full') }, { name: 'Photo mode', go: () => act('photo') }], kept ? '' : 'This browser does not let the page store anything, so settings and best scores last until you close it.');
+  ui.buildPause([{ name: 'Quality', type: 'pick', opts: ['auto', ...ORDER], show: (v) => (v === 'auto' ? `Auto (${QUALITY[level].name})` : QUALITY[v].name), get: () => set.quality, set: (v) => { set.quality = v; auto = v === 'auto'; keep(); apply(auto ? recommended : v); } }, { name: 'Sound', type: 'range', min: 0, max: 1, step: 0.05, ...S('volume', () => audio.volume()) }, { name: 'Music', type: 'range', min: 0, max: 1, step: 0.05, ...S('music') }, ...(handheld ? [] : [{ name: 'Mouse speed', type: 'range', min: 0.3, max: 2.5, step: 0.1, ...S('sens') }]), { name: 'Up and down', type: 'pick', opts: [false, true], show: (v) => (v ? 'Reversed' : 'Normal'), ...S('invert') }, { name: 'Field of view', type: 'range', min: 58, max: 90, step: 1, ...S('fov') }, { name: 'Camera shake', type: 'range', min: 0, max: 1, step: 0.1, ...S('shake') }, { name: 'Speed blur', type: 'range', min: 0, max: 1, step: 0.1, ...S('blur') }, { name: 'Fjordlinja assist', type: 'pick', opts: [true,false], show: yes, ...S('assist') }, { name: 'Show the line', type: 'pick', opts: [true, false], show: yes, ...S('guide') }, { name: 'Frame counter', type: 'pick', opts: [false, true], show: yes, ...S('fps') }],
+    [{ name: 'Continue', go: () => pause(false) }, { name: 'Start again', go: () => { pause(false); go(); game.again(); } }, { name: 'Choose a line', go: () => leave() }, ...(document.fullscreenEnabled ? [{ name: 'Full screen', go: () => act('full') }] : []), { name: 'Photo mode', go: () => act('photo') }], kept ? '' : 'This browser does not let the page store anything, so settings and best scores last until you close it.');
   // ---- the loop
   let last = performance.now(), n = 0, acc = 0, cnt = 0, bad = 0, fpsS = false; const frame = () => { const now = performance.now();
     if (handheld && n > 3 && !G.hold && !photo.active) {

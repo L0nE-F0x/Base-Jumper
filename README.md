@@ -2,13 +2,19 @@
 
 **Wingsuit BASE jumping above a Norwegian fjord, in your browser.** Jump off Ravnafjellet, fly close to the rock, open your parachute in time and land in a meadow.
 
-**[Play in your browser](https://base-jumper-game.netlify.app)** with a keyboard, mouse or gamepad.
+**[Play in your browser](https://base-jumper-game.netlify.app)** with touch, keyboard, mouse or gamepad.
 
 ![A wingsuit flyer above a Norwegian fjord, with the Base Jumper title](site/media/og.jpg)
 
 ## Play offline
 
 Double-click **base-jumper.html**. That's the entire game, including three.js. Send just that file to a friend. No server, internet or installation is needed. Use a recent Chrome or Chromium with graphics acceleration. The game tries WebGPU first and falls back to WebGL 2.
+
+## On a phone or tablet
+
+Tap **Choose a line**, select **Fjordlinja**, then tap **Jump**. Drag your left thumb to steer. Slide up to dive and down to pull up. Let go to follow the easy line. Tap **Open** when the circle lights up, then hold **Flare** at about five metres. Under canopy, drag on the right to look around.
+
+Use the camera icon for a helmet view and the pause icon for settings or photos. Drag to orbit and pinch to zoom in photo mode. Portrait and landscape both work. Auto quality uses smaller textures and caps the number of pixels drawn on touch devices.
 
 ## Your first jump
 
@@ -56,3 +62,5 @@ The game's home page lives in [site/](site/README.md). `node site/build.mjs` bui
 ## Rights
 
 No open-source license has been chosen for Base Jumper, so its code, artwork and lettering are not licensed for reuse. The built game includes [three.js](https://threejs.org), which is MIT licensed.
+
+For a touch-only Chrome flight in a phone viewport, run `node tools/mobile.mjs`. Add `--quick` to advance between gestures, `--gl` to exercise the fallback, or the website URL to enter through Play now.
