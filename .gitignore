@@ -2,3 +2,13 @@ node_modules/
 shots/
 .cache/
 *.log
+
+# website output, hosting state and local settings
+site/dist/
+.netlify/
+.env
+.env.*
+
+# private working notes and operating system clutter
+HANDOFF*.md
+.DS_Store

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-status="{{status}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Base Jumper — wingsuit BASE jumping above a Norwegian fjord</title>
+<meta name="description" content="Jump off a cliff above a Norwegian fjord, fly your wingsuit close to the rock, open your parachute in time and land in a meadow. A 3D game that plays in your browser.">
+<meta name="theme-color" content="#081522">
+<link rel="canonical" href="{{site_url}}/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Base Jumper">
+<meta property="og:title" content="Base Jumper — wingsuit BASE jumping above a Norwegian fjord">
+<meta property="og:description" content="Jump off a cliff, fly close to the rock, open in time and land in a meadow. Plays in your browser.">
+<meta property="og:url" content="{{site_url}}/">
+<meta property="og:image" content="{{site_url}}/media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wingsuit flyer above a Norwegian fjord, with the words Base Jumper">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230f1c22' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff6a2b' d='M16 5 29 20l-8 1-5 6-5-6-8-1z'/%3E%3C/svg%3E">
+<link rel="preload" href="media/ravn.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" as="image" href="media/poster-wide.avif" type="image/avif" media="(orientation: landscape)" fetchpriority="high">
+<link rel="preload" as="image" href="media/poster-tall.avif" type="image/avif" media="(orientation: portrait)" fetchpriority="high">
+<link rel="stylesheet" href="media/styles.css">
+<script src="media/main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Base Jumper, back to the top">Base Jumper</a>
+  <nav aria-label="Sections">
+    <a href="#jump">The jump</a>
+    <a href="#lines">Lines</a>
+    <a href="#controls">Controls</a>
+    <a href="{{repo_url}}" rel="noopener">GitHub</a>
+  </nav>
+  <a class="go small when-playable" href="play/" data-play>Play<span class="wide-only"> now</span></a>
+  <span class="soon small when-soon">Coming soon</span>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top">
+  <div class="stage">
+    <picture>
+      <source media="(orientation: portrait)" type="image/avif" srcset="media/poster-tall.avif">
+      <source media="(orientation: portrait)" srcset="media/poster-tall.webp">
+      <source type="image/avif" srcset="media/poster-wide.avif">
+      <img class="poster" src="media/poster-wide.webp" alt="A wingsuit flyer in an orange suit skims a rocky ridge towards a sunlit Norwegian fjord." fetchpriority="high">
+    </picture>
+    <video class="film" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"
+      data-wide-av1="media/film-wide.av1.mp4" data-wide-h264="media/film-wide.h264.mp4"
+      data-tall-av1="media/film-tall.av1.mp4" data-tall-h264="media/film-tall.h264.mp4"
+      data-telemetry="media/film.json"></video>
+    <div class="shade"></div>
+  </div>
+
+  <div class="hero-copy">
+    <p class="kicker">
+      <svg class="flag" viewBox="0 0 22 16" aria-hidden="true"><path fill="#ba0c2f" d="M0 0H22V16H0Z"/><path stroke="#fff" stroke-width="4" d="M8 0V16M0 8H22"/><path stroke="#00205b" stroke-width="2" d="M8 0V16M0 8H22"/></svg>
+      <span>Ravnafjellet, Norway</span><i></i><span>1&#8239;320 m</span>
+    </p>
+    <h1 class="wordmark"><span class="visually-hidden">Base Jumper</span><!--include:wordmark--></h1>
+    <p class="lede">Jump off a cliff above a Norwegian fjord, fly your wingsuit close to the rock, open your parachute in time and land in a meadow.</p>
+    <div class="actions">
+      <a class="go big when-playable" href="play/" data-play>Play now</a>
+      <span class="soon big when-soon">Coming soon</span>
+      <a class="quiet" href="#controls">How to fly</a>
+    </div>
+    <p class="fine when-playable">Plays in your browser. Keyboard, mouse or gamepad. Free, nothing to install.</p>
+    <p class="fine when-soon">The game is still being built. It will play right here, in your browser.</p>
+    <p class="cannot when-playable" hidden role="status">This browser may not be able to draw the game. A recent Chrome or Edge with graphics acceleration switched on works best.</p>
+  </div>
+
+  <div class="hud" aria-hidden="true">
+    <div class="hud-prox"><b></b><span></span><small></small></div>
+    <div class="hud-read"><span class="hud-num" data-speed>{{hud_speed}}</span><small>km/h</small></div>
+    <div class="hud-read"><span class="hud-num" data-alt>{{hud_alt}}</span><small data-alt-label>m to landing</small></div>
+  </div>
+
+  <button type="button" class="film-toggle" hidden aria-pressed="false"><span class="visually-hidden">Pause the background film</span><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="i-play" d="M4 3l9 5-9 5z"/></svg></button>
+</section>
+
+<section class="jump" id="jump" aria-labelledby="jump-title">
+  <header class="head">
+    <p class="eyebrow">One jump, start to finish</p>
+    <h2 id="jump-title">From the edge to the grass</h2>
+  </header>
+  <ol class="beats">
+    <li class="beat">
+      <picture>
+        <source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset="media/exit-tall-720.avif 720w, media/exit-tall-1080.avif 1080w" sizes="100vw">
+        <source media="(max-aspect-ratio: 1/1)" srcset="media/exit-tall-1080.webp">
+        <source type="image/avif" srcset="media/exit-800.avif 800w, media/exit-1600.avif 1600w" sizes="100vw">
+        <img src="media/exit-1280.webp" alt="The jumper stands at the cliff edge, facing a snow-capped mountain with the low sun behind it." width="1280" height="720" loading="lazy" decoding="async">
+      </picture>
+      <div class="beat-copy"><span class="beat-no">01</span><h3>The edge</h3><p>Stand on Ravnafjellet, high above the valley. Take in the view, choose your line, then run off.</p></div>
+    </li>
+    <li class="beat">
+      <picture>
+        <source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset="media/flight-tall-720.avif 720w, media/flight-tall-1080.avif 1080w" sizes="100vw">
+        <source media="(max-aspect-ratio: 1/1)" srcset="media/flight-tall-1080.webp">
+        <source type="image/avif" srcset="media/flight-800.avif 800w, media/flight-1600.avif 1600w" sizes="100vw">
+        <img src="media/flight-1280.webp" alt="The jumper flies along the crest of a ridge, a river winding through the valley below towards the fjord." width="1280" height="720" loading="lazy" decoding="async">
+      </picture>
+      <div class="beat-copy"><span class="beat-no">02</span><h3>The flight</h3><p>Dive for speed, then pull up to trade it for height. The longer you hold close to the rock, the faster your score climbs.</p></div>
+    </li>
+    <li class="beat">
+      <picture>
+        <source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset="media/opening-tall-720.avif 720w, media/opening-tall-1080.avif 1080w" sizes="100vw">
+        <source media="(max-aspect-ratio: 1/1)" srcset="media/opening-tall-1080.webp">
+        <source type="image/avif" srcset="media/opening-800.avif 800w, media/opening-1600.avif 1600w" sizes="100vw">
+        <img src="media/opening-1280.webp" alt="The parachute opens above the fjord beside a sheer rock wall." width="1280" height="720" loading="lazy" decoding="async">
+      </picture>
+      <div class="beat-copy"><span class="beat-no">03</span><h3>The opening</h3><p>Watch the marker and open while it is in the orange. Leave it too late and the parachute never has time.</p></div>
+    </li>
+    <li class="beat">
+      <picture>
+        <source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset="media/landing-tall-720.avif 720w, media/landing-tall-1080.avif 1080w" sizes="100vw">
+        <source media="(max-aspect-ratio: 1/1)" srcset="media/landing-tall-1080.webp">
+        <source type="image/avif" srcset="media/landing-800.avif 800w, media/landing-1600.avif 1600w" sizes="100vw">
+        <img src="media/landing-1280.webp" alt="Under canopy, the jumper glides down to a meadow with red wooden houses below grey cliffs." width="1280" height="720" loading="lazy" decoding="async">
+      </picture>
+      <div class="beat-copy"><span class="beat-no">04</span><h3>The landing</h3><p>Steer for a meadow and flare just before your boots touch the grass. Then jump again.</p></div>
+    </li>
+  </ol>
+</section>
+
+<section class="ways" id="lines" aria-labelledby="lines-title">
+  <header class="head">
+    <p class="eyebrow">Choose your way down</p>
+    <h2 id="lines-title">Three lines, or none at all</h2>
+    <p>A line is a thin run of wind in the air. No gates, no rings. Follow it, cut it close, or ignore it.</p>
+  </header>
+  <div class="ways-grid">
+    <figure class="map">
+      <div class="map-frame">
+        <picture>
+          <source type="image/avif" srcset="media/map.avif">
+          <img src="media/map.webp" alt="" width="850" height="1215" loading="lazy" decoding="async">
+        </picture>
+        <!--include:map-->
+      </div>
+      <figcaption>Drawn from the game’s own terrain. North is up.</figcaption>
+    </figure>
+    <ol class="lines"><!--include:lines-->
+    </ol>
+  </div>
+</section>
+
+<section class="fly" id="controls" aria-labelledby="controls-title">
+  <header class="head">
+    <p class="eyebrow">How to fly</p>
+    <h2 id="controls-title">Learn it in one jump</h2>
+    <p>For a first flight, take Fjordlinja and let go of the controls: the assist follows the line. You decide when to open and flare.</p>
+  </header>
+  <ul class="tips">
+    <li><h3>Dive, then pull</h3><p>Diving builds speed. Pulling up trades that speed for height.</p></li>
+    <li><h3>Stay close</h3><p>Within 25&nbsp;m of the rock you score. Within 17&nbsp;m the multiplier builds, up to&nbsp;×5.</p></li>
+    <li><h3>Open in the orange</h3><p>The tape on the right shows when. Open with enough height to reach a meadow.</p></li>
+    <li><h3>Flare late</h3><p>At about 5&nbsp;m, hold the flare to touch down softly.</p></li>
+  </ul>
+  <div class="keys-scroll">
+    <table class="keys">
+      <thead><tr><th scope="col">Action</th><th scope="col">Keyboard</th><th scope="col">Mouse</th><th scope="col">Gamepad</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Jump, open, flare</th><td data-label="Keyboard"><kbd>Space</kbd></td><td data-label="Mouse"><kbd>Click</kbd></td><td data-label="Gamepad"><kbd>A</kbd></td></tr>
+        <tr><th scope="row">Dive, pull up</th><td data-label="Keyboard"><kbd>W</kbd> <kbd>S</kbd></td><td data-label="Mouse">Move down, up</td><td data-label="Gamepad">Stick forward, back</td></tr>
+        <tr><th scope="row">Turn</th><td data-label="Keyboard"><kbd>A</kbd> <kbd>D</kbd></td><td data-label="Mouse">Move left, right<br><span>Under canopy: <kbd>A</kbd> <kbd>D</kbd>, and the mouse looks around</span></td><td data-label="Gamepad">Stick left, right<br><span>Under canopy: right stick looks around</span></td></tr>
+        <tr><th scope="row">Jump again</th><td data-label="Keyboard"><kbd>R</kbd></td><td data-label="Mouse">Click <i>Jump again</i></td><td data-label="Gamepad"><kbd>Y</kbd></td></tr>
+        <tr><th scope="row">Choose a line</th><td data-label="Keyboard"><kbd>L</kbd></td><td data-label="Mouse">Click it</td><td data-label="Gamepad"><kbd>X</kbd></td></tr>
+        <tr><th scope="row">Pause and settings</th><td data-label="Keyboard"><kbd>Esc</kbd></td><td data-label="Mouse"><kbd>Esc</kbd></td><td data-label="Gamepad"><kbd>Start</kbd></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="extra">
+    <li><kbd>F</kbd> Full screen</li>
+    <li><kbd>V</kbd> Photo mode</li>
+    <li><kbd>C</kbd> Helmet camera</li>
+    <li><kbd>H</kbd> Hide the numbers</li>
+    <li><kbd>M</kbd> Mute</li>
+    <li><kbd>1</kbd>–<kbd>4</kbd> Pick a line</li>
+  </ul>
+</section>
+
+<section class="made" aria-labelledby="made-title">
+  <header class="head">
+    <p class="eyebrow">Under the hood</p>
+    <h2 id="made-title">Made entirely from code</h2>
+    <p>No downloaded models, textures or sounds. The mountains, the water, the forest, the lettering and the wind are all made by the game’s own code.</p>
+  </header>
+  <dl class="specs">
+    <div><dt>Runs in</dt><dd>Your browser, nothing to install</dd></div>
+    <div><dt>Best with</dt><dd>Recent Chrome or Edge, graphics acceleration on</dd></div>
+    <div><dt>Built on</dt><dd>three.js and WebGPU, or WebGL&nbsp;2</dd></div>
+    <div><dt>Size</dt><dd>One file, about 5&nbsp;MB</dd></div>
+  </dl>
+</section>
+
+<section class="last" aria-labelledby="last-title">
+  <picture>
+    <source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset="media/canopy-tall-720.avif 720w, media/canopy-tall-1080.avif 1080w" sizes="100vw">
+    <source media="(max-aspect-ratio: 1/1)" srcset="media/canopy-tall-1080.webp">
+    <source type="image/avif" srcset="media/canopy-800.avif 800w, media/canopy-1600.avif 1600w" sizes="100vw">
+    <img src="media/canopy-1280.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
+  </picture>
+  <div class="last-copy">
+    <h2 id="last-title">The edge is waiting</h2>
+    <p class="when-playable keys-only">Press <kbd>F</kbd> once you are in for full screen.</p>
+    <p class="when-playable touch-only">Flown with a keyboard or gamepad, on a computer.</p>
+    <p class="when-soon">Not open yet. It will be soon.</p>
+    <a class="go big when-playable" href="play/" data-play>Play now</a>
+    <span class="soon big when-soon">Coming soon</span>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p class="brand">Base Jumper</p>
+  <p>Built with <a href="https://threejs.org" rel="noopener">three.js</a> (MIT licence). Every picture here comes from the game.</p>
+  <p><a href="{{repo_url}}" rel="noopener">Source on GitHub</a> · © {{year}} Base Jumper</p>
+</footer>
+
+<dialog class="note" aria-labelledby="note-title">
+  <h2 id="note-title">Bring a keyboard</h2>
+  <p>Base Jumper is flown with a keyboard, a mouse or a gamepad, so it needs a computer. Send yourself the link and jump from there.</p>
+  <div class="note-actions">
+    <button type="button" class="go" data-share>Send the link</button>
+    <button type="button" class="quiet" data-copy>Copy link</button>
+  </div>
+  <p class="note-status" role="status"></p>
+  <p class="note-foot"><a href="play/">Try it on this device anyway</a></p>
+  <form method="dialog"><button class="note-close" aria-label="Close">×</button></form>
+</dialog>
+</body>
+</html>

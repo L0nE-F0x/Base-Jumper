@@ -1,5 +1,11 @@
 # Base Jumper
 
+**Wingsuit BASE jumping above a Norwegian fjord, in your browser.** Jump off Ravnafjellet, fly close to the rock, open your parachute in time and land in a meadow.
+
+![A wingsuit flyer above a Norwegian fjord, with the Base Jumper title](site/media/og.jpg)
+
+## Play offline
+
 Double-click **base-jumper.html**. That's the entire game, including three.js. Send just that file to a friend. No server, internet or installation is needed. Use a recent Chrome or Chromium with graphics acceleration. The game tries WebGPU first and falls back to WebGL 2.
 
 ## Your first jump
@@ -40,3 +46,11 @@ The release build writes base-jumper.html. For editable source see src/, includi
 The browser checks use the built file. Run `node tools/offline.mjs` to test all three landings and saved scores in one isolated offline copy. The scripts use local Linux browser paths. For a real-time keyboard flight, replace `fjord` below with `ridge` or `gorge` to try the other routes. Omit `--headless` to watch the jump in a desktop window.
 
     WORK="$PWD/.cache" node tools/real.mjs /usr/bin/google-chrome-stable fjord 19382 --headless
+
+## Website
+
+The game's home page lives in [site/](site/README.md). `node site/build.mjs` builds the game and assembles `site/dist`, with the landing page at `/` and the game at `/play/`. Netlify publishes it on every push to `main`.
+
+## Rights
+
+No open-source license has been chosen for Base Jumper, so its code, artwork and lettering are not licensed for reuse. The built game includes [three.js](https://threejs.org), which is MIT licensed.
