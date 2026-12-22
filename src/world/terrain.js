@@ -37,6 +37,8 @@ export class Terrain {
     this.mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = this.mat.elements, pl = this.pl; // the four side planes only, so depth conventions do not matter
     for (let i = 0; i < 4; i++) { const r = i >> 1, s = i & 1 ? -1 : 1, a = e[3] + s * e[r], b = e[7] + s * e[4 + r], c = e[11] + s * e[8 + r], d = e[15] + s * e[12 + r], L = 1 / Math.hypot(a, b, c); pl[i * 4] = a * L; pl[i * 4 + 1] = b * L; pl[i * 4 + 2] = c * L; pl[i * 4 + 3] = d * L; }
     this.cam.value.copy(lodPos); this.uK.value = this.K; this.count = 0; this.visit(6, 0, 0, lodPos.x, lodPos.y, lodPos.z); this.geometry.instanceCount = this.count; this.inst.clearUpdateRanges(); this.inst.addUpdateRange(0, this.count * 4); this.inst.needsUpdate = true; this.tris = this.count * this.triPer; }
+  flatList(L) { // every patch at one level, for pictures taken from far away
+    const n = N / G >> L, c = Math.pow(2, L); this.uK.value = 1e7; this.count = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) this.inst.array.set([i * G * c, j * G * c, c, L], this.count++ * 4); this.geometry.instanceCount = this.count; this.inst.clearUpdateRanges(); this.inst.needsUpdate = true; }
   visit(L, i, j, cx, cy, cz) {
     const l = L + 2, n = (N / LEAF) >> l, b = this.world.boxes[l], o = (j * n + i) * 6, x0 = b[o] - 2, y0 = b[o + 1] - 2, z0 = b[o + 2] - 2, x1 = b[o + 3] + 2, y1 = b[o + 4] + 2, z1 = b[o + 5] + 2, p = this.pl;
     for (let q = 0; q < 16; q += 4) { const a = p[q], c = p[q + 1], d = p[q + 2]; if (a * (a > 0 ? x1 : x0) + c * (c > 0 ? y1 : y0) + d * (d > 0 ? z1 : z0) + p[q + 3] < 0) return; }

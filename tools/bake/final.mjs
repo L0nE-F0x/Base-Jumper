@@ -1,5 +1,6 @@
 // Samples the finished landscape on the adaptive grid and breaks the steep faces into blocks, slabs and ledges.
-import { Grid } from './grid.mjs'; import { Noise, clamp, lerp, sstep } from './noise.mjs'; import { makeMacro, finish } from './inner.mjs'; import { EXIT } from './layout.mjs';
+import { Grid } from './grid.mjs'; import { Noise, clamp, lerp, sstep } from './noise.mjs'; import { makeMacro, finish, RIDGE, GORGE } from './inner.mjs'; import { polyInfo, nearest } from './far.mjs'; import { EXIT } from './layout.mjs';
+const RG = polyInfo(RIDGE.map((p) => p.slice(0, 2)), 14), GG = polyInfo(GORGE.map((p) => p.slice(0, 2)), 10);
 const gridOf = (o) => new Grid(o.n, o.x0, o.z0, o.cell, new Float32Array(o.sab));
 export function warpSampler(wn, WX, WZ) { // Catmull-Rom through the warp nodes, u,v in 0..1
   const c = (t) => [((-0.5 * t + 1) * t - 0.5) * t, (1.5 * t - 2.5) * t * t + 1, ((-1.5 * t + 2) * t + 0.5) * t, (0.5 * t - 0.5) * t * t], out = [0, 0];
@@ -26,10 +27,11 @@ export async function geoRows(a) {
     if (m > 0) {
       const e = 5, gx = (base.bilinear(x + e, z) - base.bilinear(x - e, z)) / (2 * e), gz = (base.bilinear(x, z + e) - base.bilinear(x, z - e)) / (2 * e), sl = Math.hypot(gx, gz), core = Math.abs(x) < 1500 && z > -2500 && z < 3200;
       h = macro(x, z); if (sl < 1.4) h += (fin.bilinear(x, z) - base.bilinear(x, z)) * (1 - sstep(0.75, 1.3, sl));
-      const ex = Math.hypot(x - EXIT.x, z - EXIT.z), calm = sstep(17, 60, ex), rock = sstep(0.45, 1.1, sl);
+      const ex = Math.hypot(x - EXIT.x, z - EXIT.z), calm = sstep(17, 60, ex), rock = sstep(0.45, 1.1, sl) * (ex < 160 ? sstep(3, 26, EXIT.y - h) : 1);
       if (h > 1) { const high = sstep(620, 900, h); h += calm * (rock * 2.2 * nd.fbm2(x / 31, z / 31, 3) + (1 - rock) * (sstep(0.1, 0.45, sl) * 1.1 * nd.fbm2(x / 19, z / 19, 3) + high * 5.5 * Math.max(0, nd.ridged2(x / 74, z / 74, 4) - 0.42))); }
       if (core) h = finish(x, z, h, nz);
-      const st = sstep(0.8, 1.7, sl); if (st > 0 && h > -5) d = st * rockOffset(nr, nw, x, h, z) * lerp(0.12, 1, sstep(8, 75, ex)) * sstep(2, 16, Math.abs(h - EXIT.y) + sstep(24, 60, ex) * 20);
+      const st = sstep(0.8, 1.7, sl); if (st > 0 && h > -5) d = st * rockOffset(nr, nw, x, h, z) * sstep(1.5, 14, Math.abs(h - EXIT.y) + sstep(24, 60, ex) * 20);
+      if (d !== 0) { const a = nearest(RG, x, z).d, b = nearest(GG, x, z).d; if (d < 0) d = -Math.min(-d, 13, Math.max(0, a - 1.5) * 0.55, b < 90 ? Math.max(0, b - 12) * 0.4 : 13); else d = Math.min(d, 24, b < 130 ? Math.max(0, b - 9) * 0.42 : 24); }
     }
     if (m < 1) h = lerp(farH, h, m); const k = (j * w + i) * 2; out[k] = h; out[k + 1] = d * m;
   } };

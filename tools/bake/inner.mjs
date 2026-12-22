@@ -72,7 +72,7 @@ export function makeMacro(far, { seed = 21, size = 8600 } = {}) {
     { const e = G[G.length - 1], p = G[G.length - 4], L = Math.hypot(e[0] - p[0], e[1] - p[1]), ux = (e[0] - p[0]) / L, uz = (e[1] - p[1]) / L, a = (x - e[0]) * ux + (z - e[1]) * uz, b = Math.abs(-(x - e[0]) * uz + (z - e[1]) * ux); if (a > -2 && a < 420) { const drop = a < 0 ? 0 : a < 5 ? a * 9 : a < 22 ? 45 + (a - 5) * 6.2 : 150 + (a - 22) * 0.62; const wide = Math.max(0, b - 26 - a * 0.55 + chi * 22); h = Math.min(h, e[2] - drop + wide * 2.6 + (a < 0 ? 0 : 0)); h = Math.max(h, 30); } }
     // the exit prow: a flat table with nothing under its nose
     { const dx = x - ex.x, dz = z - ex.z, r0 = Math.hypot(dx, dz); if (r0 < 420) { const a = dx * fw[0] + dz * fw[1], b = dx * rt[0] + dz * rt[1], jx = 1.7 * nc.n2(x / 9, z / 9) + 0.7 * nc.n2(x / 3.4, z / 3.4);
-      const ox = Math.max(a - 14 - jx, 0), oy = Math.max(Math.abs(b) - 15 - jx - Math.max(0, -a - 4) * 1.5, 0), od = Math.hypot(ox, oy);
+      const oy0 = Math.abs(b) - 15 - Math.max(0, -a - 4) * 1.5, of = Math.hypot(Math.max(a - 14, 0), Math.max(oy0, 0)), oj = Math.hypot(Math.max(a - 14 - jx, 0), Math.max(oy0 - jx, 0)), od = lerp(oj, of, sstep(1, 7, of));
       const spread = Math.max(0, Math.abs(b) - 46 - Math.max(a, 0) * 0.42 + but * 34 + chi * 14), lim = ex.y - prow(Math.max(0, od + (but * 26 + chi * 12) * sstep(26, 110, od))) + spread * 3.2 + Math.max(0, -a - 30) * 6;
       if (od > 0) h = smin(h, lim, 2.5); const top = ex.y + 0.35 * nc.n2(x / 5, z / 5) + Math.max(0, -a - 13) * 0.2 + 5 * sstep(20, 70, -a) * nc.n2(x / 19, z / 19);
       const on = (od <= 0 ? 1 : 0) * sstep(-150, -40, a); if (on > 0) h = lerp(h, top, on); } }
@@ -98,7 +98,7 @@ export function finish(x, z, h, nz) {
   // islet
   { const dx = x + 905, dz = z + 2120, d = Math.hypot(dx * 0.82, dz) + 10 * nz.n2(x / 34, z / 34); if (d < 190) h = Math.max(h, 7.2 - Math.max(0, d - 26) * 0.42 - 0.0012 * Math.max(0, d - 26) ** 2 + 0.7 * nz.n2(x / 13, z / 13)); }
   // river: a bed below the water line and low banks above it
-  { const q = nearest(RV, x, z); if (q.d < 170) { const t = q.s / RV.length, wl = q.c[2], w = riverHalf(q.s, t, nz), e = q.d - w; if (e < 0) h = Math.min(h, wl - 0.35 - 2.3 * Math.min(1, -e / 11)); else if (h > -1.2) { const bank = wl + 0.22 + Math.min(e, 30) * 0.04 + 0.22 * nz.n2(x / 15, z / 15); h = lerp(bank, Math.max(h, wl + 0.7), sstep(5, 120, e)); } } }
+  { const q = nearest(RV, x, z); if (q.d < 170) { const t = q.s / RV.length, wl = q.c[2], w = riverHalf(q.s, t, nz), e = q.d - w; if (e < 0) h = Math.min(h, wl - 0.35 - 2.3 * Math.min(1, -e / 11)); else { const bank = wl + 0.22 + Math.min(e, 30) * 0.04 + 0.22 * nz.n2(x / 15, z / 15); h = lerp(h, lerp(bank, Math.max(h, wl + 0.7), sstep(5, 120, e)), sstep(-7, 0.6, h)); } } }
   for (const l of LANDINGS) { const d = Math.hypot(x - l.x, z - l.z); if (d < l.r * 2.4) h = lerp(l.y + 0.12 * nz.n2(x / 21, z / 21), h, sstep(l.r * 0.95, l.r * 2.3, d)); }
   return h;
 }
