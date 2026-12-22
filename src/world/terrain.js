@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, vec2, vec3, vec4, float, int, ivec2, attribute, texture, textureLoad, uniform, varying, clamp, fract, mix, log2, length, floor, max, min, normalize, dot, smoothstep, cross } from 'three/tsl';
+import { Fn, vec2, vec3, vec4, float, int, ivec2, attribute, texture, textureLoad, uniform, varying, clamp, fract, mix, log2, length, floor, max, min, normalize, dot, smoothstep, cross, select, sign, abs } from 'three/tsl';
 import { N, LEAF } from './build.js';
 const G = 32;
 // Smoothly sampled surface position. The landscape is a net of 2048 x 2048 points in space, not a height map, so cliffs keep their detail.
@@ -8,9 +8,9 @@ export function makeNet(world) {
   const nrm = new THREE.DataTexture(world.nrm, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); nrm.minFilter = THREE.LinearMipmapLinearFilter; nrm.magFilter = THREE.LinearFilter; nrm.generateMipmaps = true; nrm.anisotropy = 8; nrm.needsUpdate = true;
   const at = (x, y) => textureLoad(pos, ivec2(int(clamp(x, 0, N - 1)), int(clamp(y, 0, N - 1))), int(0));
   const linear = Fn(([p]) => { const b = floor(p), f = p.sub(b).toVar(); return mix(mix(at(b.x, b.y), at(b.x.add(1), b.y), f.x), mix(at(b.x, b.y.add(1)), at(b.x.add(1), b.y.add(1)), f.x), f.y); });
-  const smooth = Fn(([p]) => { const b = floor(p).toVar(), t = p.sub(b).toVar(); const w0 = t.mul(-0.5).add(1).mul(t).sub(0.5).mul(t), w1 = t.mul(1.5).sub(2.5).mul(t).mul(t).add(1), w2 = t.mul(-1.5).add(2).mul(t).add(0.5).mul(t), w3 = t.mul(0.5).sub(0.5).mul(t).mul(t); const row = (j) => at(b.x.sub(1), b.y.add(j)).mul(w0.x).add(at(b.x, b.y.add(j)).mul(w1.x)).add(at(b.x.add(1), b.y.add(j)).mul(w2.x)).add(at(b.x.add(2), b.y.add(j)).mul(w3.x)); const r = row(-1).mul(w0.y).add(row(0).mul(w1.y)).add(row(1).mul(w2.y)).add(row(2).mul(w3.y)).toVar();
-    // a cliff edge must not ring: stay within the four corner heights
-    const a = at(b.x, b.y).y.toVar(), c = at(b.x.add(1), b.y).y.toVar(), d = at(b.x, b.y.add(1)).y.toVar(), e = at(b.x.add(1), b.y.add(1)).y.toVar(), lo = min(min(a, c), min(d, e)).toVar(), hi = max(max(a, c), max(d, e)).toVar(), g = min(hi.sub(lo).mul(0.15), 0.5); r.y.assign(clamp(r.y, lo.sub(g), hi.add(g))); return r; });
+  // Curves through the samples. Heights use slopes held within their neighbours, so a cliff edge can neither ring nor crack.
+  const curve = Fn(([p0, p1, p2, p3, t]) => { const a = p1.sub(p0), b = p2.sub(p1).toVar(), c = p3.sub(p2), m1 = a.add(b).mul(0.5).toVar(), m2 = b.add(c).mul(0.5).toVar(); const l1 = select(a.y.mul(b.y).greaterThan(0), sign(b.y).mul(min(abs(m1.y), min(abs(a.y), abs(b.y)).mul(2.5))), float(0)), l2 = select(b.y.mul(c.y).greaterThan(0), sign(b.y).mul(min(abs(m2.y), min(abs(b.y), abs(c.y)).mul(2.5))), float(0)); m1.y.assign(l1); m2.y.assign(l2); const u = t.mul(t), w = u.mul(t), h = u.mul(3).sub(w.mul(2)); return p1.mul(float(1).sub(h)).add(p2.mul(h)).add(m1.mul(w.sub(u.mul(2)).add(t))).add(m2.mul(w.sub(u))); });
+  const smooth = Fn(([p]) => { const b = floor(p).toVar(), t = p.sub(b).toVar(), row = (j) => curve(at(b.x.sub(1), b.y.add(j)), at(b.x, b.y.add(j)), at(b.x.add(1), b.y.add(j)), at(b.x.add(2), b.y.add(j)), t.x); return curve(row(-1), row(0), row(1), row(2), t.y); });
   return { pos, nrm, linear, smooth };
 }
 export class Terrain {
