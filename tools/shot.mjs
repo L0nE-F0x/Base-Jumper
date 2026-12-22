@@ -1,0 +1,11 @@
+// node tools/shot.mjs out.png "#hash" [out2.png "#hash2" ...]   --gl --lp --size=1600x900
+import { chromium } from 'playwright-core'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), a = process.argv.slice(2), flag = (k) => a.find((v) => v.startsWith('--' + k)), jobs = a.filter((v) => !v.startsWith('--')); const [w, h] = (flag('size') || '--size=1600x900').split('=')[1].split('x').map(Number);
+export const ARGS = ['--enable-unsafe-webgpu', '--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan', '--use-angle=vulkan', '--use-vulkan=native', '--ignore-gpu-blocklist', '--disable-vulkan-surface', '--autoplay-policy=no-user-gesture-required'];
+// headless Chrome does not composite a WebGPU canvas, so its picture is laid under the page's interface first
+export const still = (p) => p.evaluate(() => new Promise((res) => requestAnimationFrame(() => { const c = document.getElementById('view'), i = document.getElementById('still') || Object.assign(document.createElement('img'), { id: 'still' }); i.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; i.onload = () => res(); i.src = c.toDataURL('image/png'); c.after(i); })));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', headless: true, args: ARGS, ignoreDefaultArgs: ['--disable-gpu'] });
+await Promise.all(Array.from({ length: jobs.length / 2 }, async (_, i) => { const p = await b.newPage({ viewport: { width: w, height: h } }); const file = flag('file')?.split('=')[1] || path.join(root, 'base-jumper.html');
+  p.on('console', (m) => { const t = m.text(); if (!/GPU stall|Automatic fallback/.test(t)) console.log(`[${i}]`, m.type() === 'log' ? '' : m.type(), t.slice(0, 900)); }); p.on('pageerror', (e) => console.log(`[${i}] pageerror`, String(e.stack).slice(0, 900)));
+  await p.goto('file://' + encodeURI(file) + jobs[i * 2 + 1]); await p.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => console.log('timeout')); await p.waitForTimeout(+(flag('wait')?.split('=')[1] || 300)); await still(p); await p.screenshot({ path: jobs[i * 2] }); await p.close(); }));
+await b.close();

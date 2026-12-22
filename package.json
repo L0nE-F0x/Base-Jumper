@@ -1,0 +1,18 @@
+{
+  "name": "base-jumper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A wingsuit BASE jumping game in a Norwegian fjord, delivered as one self-contained HTML file.",
+  "type": "module",
+  "scripts": {
+    "bake": "node tools/bake/bake.mjs",
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --dev"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

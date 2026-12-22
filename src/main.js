@@ -1,0 +1,16 @@
+import * as THREE from 'three/webgpu'; import { Fn, vec3, vec4, texture, normalize, dot, max, mix, smoothstep, float, uniform, exp } from 'three/tsl';
+import { createRenderer } from './engine.js'; import { makeNet, Terrain } from './world/terrain.js'; import { Ground } from './world/ground.js'; import { buildWorld } from './worker.js'; import { makeTextures, makeCloudShadow } from './render/textures.js'; import { Sky } from './render/sky.js'; import { Env } from './render/env.js'; import { Post } from './render/post.js'; import { groundMaterial, coverTexture } from './world/groundmat.js';
+const q = new URLSearchParams(location.hash.slice(1));
+const az = 222 * Math.PI / 180, el = 38 * Math.PI / 180, SUN = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+(async () => {
+  const t0 = performance.now(), el = document.getElementById('world'), b64 = el.textContent; const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const world = await new Promise((res) => { try { const w = new Worker(URL.createObjectURL(new Blob([__WORKER__], { type: 'text/javascript' }))); w.onmessage = (e) => { if (e.data.r) { res(e.data.r); w.terminate(); } }; w.onerror = (e) => { console.warn('worker failed', e.message); res(buildWorld(bytes, SUN)); }; w.postMessage({ bytes, sun: SUN }); } catch (e) { console.warn(e); res(buildWorld(bytes, SUN)); } });
+  console.log('world', (performance.now() - t0) | 0, 'ms'); const { renderer, backend, info, why } = await createRenderer({ canvas: document.getElementById('view'), forceGL: q.has('gl') }); console.log(backend, JSON.stringify(info), why);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 80000); renderer.setSize(innerWidth, innerHeight, false);
+  let t1 = performance.now(); const net = makeNet(world), tex = makeTextures(renderer), sky = new Sky(renderer, SUN); for (const _ of sky.bake()) await new Promise((r) => setTimeout(r)); const env = new Env(world, sky, makeCloudShadow(renderer)); console.log('textures and sky', (performance.now() - t1) | 0);
+  const gm = groundMaterial(env, tex, coverTexture(world.cover)), terr = new Terrain(world, net, gm.fragment); scene.add(sky.dome()); const post = new Post(renderer); post.resize(innerWidth, innerHeight); post.exposure.value = +(q.get('ex') || 1);
+  scene.add(terr.mesh); const ground = new Ground(world); const v = (q.get('cam') || '835,1323,707,-700,760,-1300').split(',').map(Number); cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], v[4], v[5]); cam.fov = +(q.get('fov') || 62); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), new THREE.MeshBasicNodeMaterial({ color: 0x1b3a4a })); scene.add(sea); renderer.setClearColor(0x9fb8d0, 1);
+  let f = 0; renderer.setAnimationLoop(() => { scene.getObjectByName('sky').position.copy(cam.position); terr.update(cam); post.render(scene, cam); if (++f === 3) { window.__ready = true; console.log('patches', terr.count, 'tris', terr.tris); } });
+  window.__g = { env, post, sky, THREE, renderer, scene, cam, terr, ground, world };
+})().catch((e) => { console.error(e.stack || e); window.__ready = 'error'; });
