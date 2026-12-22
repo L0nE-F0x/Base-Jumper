@@ -55,6 +55,8 @@ The browser checks use the built file. Run `node tools/offline.mjs` to test all 
 
     WORK="$PWD/.cache" node tools/real.mjs /usr/bin/google-chrome-stable fjord 19382 --headless
 
+For a touch-only Chrome flight in a phone viewport, run `node tools/mobile.mjs`. Add `--quick` to advance between gestures, `--gl` to exercise the fallback, or the website URL to enter through Play now.
+
 ## Website
 
 The game's home page lives in [site/](site/README.md). `node site/build.mjs` builds the game and assembles `site/dist`, with the landing page at `/` and the game at `/play/`. Netlify publishes it on every push to `main`.
@@ -62,5 +64,3 @@ The game's home page lives in [site/](site/README.md). `node site/build.mjs` bui
 ## Rights
 
 No open-source license has been chosen for Base Jumper, so its code, artwork and lettering are not licensed for reuse. The built game includes [three.js](https://threejs.org), which is MIT licensed.
-
-For a touch-only Chrome flight in a phone viewport, run `node tools/mobile.mjs`. Add `--quick` to advance between gestures, `--gl` to exercise the fallback, or the website URL to enter through Play now.

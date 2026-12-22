@@ -216,23 +216,34 @@ async function map() {
 
 // ---- the picture a shared link shows -------------------------------------------------------------------------
 async function social() {
-  const still = path.join(work, 'stills', 'flight.jpg');
-  if (!fs.existsSync(still)) throw new Error('Run the stills step before the social step.');
+  // A dedicated camera move keeps the suit and title inside square previews.
+  const page = await open('#play=fjord&auto&hold&at=25&q=high', 2400, 1260);
   const { wordmark } = await import(pathToFileURL(path.join(root, 'src', 'ui', 'wordmark.js')).href);
   fs.writeFileSync(path.join(media, 'wordmark.svg'), wordmark.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('aria-hidden="true" ', '').replace('fill="currentColor"', 'fill="#fff7e9"') + '\n');
-  const font = fs.readFileSync(path.join(root, 'assets', 'ravn.ttf')).toString('base64');
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-  await page.setContent(`<style>@font-face{font-family:Ravn;src:url(data:font/ttf;base64,${font})}
-    body{margin:0;width:1200px;height:630px;overflow:hidden;background:url(data:image/jpeg;base64,${fs.readFileSync(still).toString('base64')}) center 40%/cover;color:#fff7e9}
-    i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,19,32,.92),rgba(7,19,32,.55) 42%,rgba(7,19,32,0) 68%),linear-gradient(0deg,rgba(7,19,32,.7),rgba(7,19,32,0) 45%)}
-    div{position:absolute;left:68px;bottom:58px;width:600px}svg{width:520px;display:block;fill:#fff7e9}
-    p{font:36px/1.25 Ravn;text-transform:uppercase;letter-spacing:.04em;margin:30px 0 0}b{display:inline-block;font:26px Ravn;text-transform:uppercase;letter-spacing:.08em;background:#ff7236;color:#14100c;padding:14px 22px;margin-top:26px}</style>
-    <i></i><div>${wordmark}<p>Wingsuit BASE jumping<br>above a Norwegian fjord</p><b>Play in your browser</b></div>`);
-  await page.evaluate(() => document.fonts.ready);
-  const png = path.join(work, 'og.png');
-  await page.screenshot({ path: png });
+  await page.evaluate(() => {
+    const { cam, game, post } = window.__g;
+    post.speed.value = .022;
+    post.exposure.value *= 1.24;
+    game.wind.group.visible = false;
+    cam.position.lerp(game.p, .30);
+    cam.position.y += .15;
+    cam.fov = 60;
+    cam.rotateX(-.17);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+  });
+  const frame = await grab(page, .99);
   await page.close();
-  magick(png, '-quality', '86', '-interlace', 'Plane', path.join(media, 'og.jpg'));
+  const card = await browser.newPage({viewport:{width:1200,height:630},deviceScaleFactor:2});
+  await card.setContent(`<style>
+    body{margin:0;background:#0a1a2b url(${frame}) center/cover;color:#fff8ea}
+    body::before{content:"";position:absolute;inset:0;background:linear-gradient(#07132926,transparent 58%),radial-gradient(ellipse 39% 49% at 50% 22%,#06173299,transparent)}
+    svg{width:500px;position:absolute;top:54px;left:350px;filter:drop-shadow(0 5px 15px #05172c80)}
+  </style>${wordmark}`);
+  const png = path.join(work, 'og.png');
+  await card.screenshot({path:png});
+  await card.close();
+  magick(png, '-resize', '1200x630', '-strip', '-sampling-factor', '4:2:0', '-quality', '69', '-interlace', 'none', path.join(media,'og.jpg'));
   console.log('social card');
 }
 

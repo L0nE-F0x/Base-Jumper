@@ -110,9 +110,7 @@
 
   if (!playable) return;
 
-  // ---- Play: phones and tablets are told what they need before they download the game ------------------------
-  const note = $('.note');
-  const gamepad = () => [...(navigator.getGamepads?.() || [])].some(Boolean);
+  // Touch players open the same game directly. Only prefetch on desktop intent.
   let fetched = false;
   const prefetch = () => {
     if (fetched || saveData || touchOnly) return;
@@ -125,25 +123,34 @@
   for (const a of $$('[data-play]')) {
     a.addEventListener('pointerenter', prefetch, { once: true });
     a.addEventListener('focus', prefetch, { once: true });
-    a.addEventListener('click', (e) => {
-      if (!touchOnly || gamepad() || !note?.showModal || e.metaKey || e.ctrlKey) return;
-      e.preventDefault();
-      note.showModal();
-    });
   }
-  if (note) {
-    const url = location.origin + location.pathname, status = $('.note-status', note), share = $('[data-share]', note);
-    if (navigator.share) share.addEventListener('click', () => navigator.share({ title: 'Base Jumper', url }).catch(() => {}));
-    else {
-      share.hidden = true;
-      $('[data-copy]', note).className = 'go'; // copying is then the main thing to do
+
+  // When the artwork changes a newly shared URL can get a fresh preview.
+  const share = $('[data-share]'), status = $('#share-status');
+  if (share && playable) {
+    const url = new URL('/',location.href);
+    const image = $('meta[property="og:image"]').content;
+    const version = image.match(/og\.([a-f0-9]+)\.jpg$/)?.[1];
+    if (version) url.searchParams.set('share',version);
+    share.hidden = false;
+    if (!navigator.share) {
+      share.title = 'Copy game link';
+      share.setAttribute('aria-label', share.title);
     }
-    $('[data-copy]', note).addEventListener('click', () => {
-      const show = () => { status.textContent = url; };
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(() => { status.textContent = 'Link copied.'; }, show);
-      else show();
+    let timer;
+    share.addEventListener('click',async () => {
+      if (navigator.share) {
+        try { await navigator.share({title:'Base Jumper',url:url.href}); return; }
+        catch (e) { if (e.name === 'AbortError') return; }
+      }
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(url.href);
+        status.textContent = 'Link copied';
+        timer = setTimeout(() => { status.textContent = ''; }, 2400);
+      }
+      catch { status.textContent = url.href; }
     });
-    note.addEventListener('click', (e) => { if (e.target === note) note.close(); });
   }
 
   // ---- a browser with neither WebGPU nor WebGL 2 cannot draw it ----------------------------------------------

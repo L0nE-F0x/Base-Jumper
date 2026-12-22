@@ -130,10 +130,10 @@ for (const screen of SCREENS) {
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await shot(v, '4-full', true);
   if (!soon && screen.hasTouch) {
-    await page.locator('.hero-copy a.go').click();
-    await page.waitForTimeout(300);
-    ok(await page.locator('dialog.note[open]').count() === 1, 'Play on a touch screen explains that a keyboard or pad is needed');
-    await shot(v, '5-note');
+    ok(await page.locator('.keys td[data-label="Touch"]').first().isVisible(), 'touch instructions are visible');
+    await page.locator('.hero-copy a.go').tap();
+    await page.waitForURL('**/play/',{waitUntil:'domcontentloaded',timeout:30000});
+    ok(await page.locator('#view').count() === 1, 'Play launches directly on a phone');
   }
   ok(v.problems.length === 0, `no errors, failed requests or blocked content${v.problems.length ? ': ' + [...new Set(v.problems)].join(' | ') : ''}`);
   await v.context.close();
@@ -199,8 +199,24 @@ console.log('\naddresses and headers');
   const media = (await (await fetch(base + '/')).text()).match(/media\/[\w.-]+\.avif/)[0];
   ok(/immutable/.test((await get('/' + media)).headers.get('cache-control') || ''), 'media files are cached for good');
   ok((await get('/no-such-page')).status === 404, 'unknown addresses give the 404 page');
-  const og = (await (await fetch(base + '/')).text()).match(/property="og:image" content="([^"]+)"/)[1];
-  ok(/^https?:/.test(og) ? (await fetch(og)).ok : !live, `the link preview picture is ${/^https?:/.test(og) ? 'reachable' : 'relative (fine locally)'}: ${og}`);
+  // Fetch the initial HTML as a link preview client, without executing JS.
+  const agent = {'user-agent':'WhatsApp/2.24.12.78 A'};
+  for (const route of status==='playable' ? ['/', '/play/'] : ['/']) {
+    const html = await (await fetch(base+route, {headers:agent})).text();
+    const head = Buffer.from(html).subarray(0,1024).toString();
+    const tags = Object.fromEntries([...head.matchAll(/<meta property="og:([^"]+)" content="([^"]+)">/g)].map(m=>[m[1],m[2]]));
+    ok(tags.title && tags.description && tags.url?.endsWith(route) && tags.image?.startsWith('https://') &&
+      tags.image === tags['image:secure_url'] && tags['image:type']==='image/jpeg' &&
+      tags['image:width']==='1200' && tags['image:height']==='630' && tags['image:alt'],
+      route+' has the preview in the first kilobyte');
+    if (!tags.image) continue;
+    const url = new URL(tags.image,base);
+    const img = await fetch(live ? url : base+url.pathname,{headers:agent,redirect:'manual'});
+    const bytes = Buffer.from(await img.arrayBuffer());
+    ok(img.status===200 && img.headers.get('content-type')==='image/jpeg' &&
+       bytes.equals(fs.readFileSync(path.join(root,'site/media/og.jpg'))),
+       route+' serves the current JPEG without redirects ('+bytes.length+' bytes)');
+  }
 }
 
 await browser.close();

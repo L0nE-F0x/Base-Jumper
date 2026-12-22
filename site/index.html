@@ -1,22 +1,12 @@
 <!doctype html>
-<html lang="en" data-status="{{status}}">
+<html lang="en" prefix="og: https://ogp.me/ns#" data-status="{{status}}">
 <head>
 <meta charset="utf-8">
+<!--preview-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Base Jumper — wingsuit BASE jumping above a Norwegian fjord</title>
 <meta name="description" content="Jump off a cliff above a Norwegian fjord, fly your wingsuit close to the rock, open your parachute in time and land in a meadow. A 3D game that plays in your browser.">
 <meta name="theme-color" content="#081522">
-<link rel="canonical" href="{{site_url}}/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Base Jumper">
-<meta property="og:title" content="Base Jumper — wingsuit BASE jumping above a Norwegian fjord">
-<meta property="og:description" content="Jump off a cliff, fly close to the rock, open in time and land in a meadow. Plays in your browser.">
-<meta property="og:url" content="{{site_url}}/">
-<meta property="og:image" content="{{site_url}}/media/og.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A wingsuit flyer above a Norwegian fjord, with the words Base Jumper">
-<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230f1c22' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ff6a2b' d='M16 5 29 20l-8 1-5 6-5-6-8-1z'/%3E%3C/svg%3E">
 <link rel="preload" href="media/ravn.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" as="image" href="media/poster-wide.avif" type="image/avif" media="(orientation: landscape)" fetchpriority="high">
@@ -35,6 +25,13 @@
     <a href="#controls">Controls</a>
     <a href="{{repo_url}}" rel="noopener">GitHub</a>
   </nav>
+  <button class="share" type="button" data-share hidden aria-label="Share game" title="Share game">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/>
+      <path d="m7.6 10.6 7.8-4.2M7.6 13.4l7.8 4.2"/>
+    </svg>
+  </button>
+  <span role="status" id="share-status"></span>
   <a class="go small when-playable" href="play/" data-play>Play<span class="wide-only"> now</span></a>
   <span class="soon small when-soon">Coming soon</span>
 </header>
@@ -62,13 +59,15 @@
       <span>Ravnafjellet, Norway</span><i></i><span>1&#8239;320 m</span>
     </p>
     <h1 class="wordmark"><span class="visually-hidden">Base Jumper</span><!--include:wordmark--></h1>
-    <p class="lede">Jump off a cliff above a Norwegian fjord, fly your wingsuit close to the rock, open your parachute in time and land in a meadow.</p>
+    <p class="lede touch-only">Fly from the cliffs of Norway to the shore of the fjord.</p>
+    <p class="lede keys-only">Jump off a cliff above a Norwegian fjord, fly your wingsuit close to the rock, open your parachute in time and land in a meadow.</p>
     <div class="actions">
       <a class="go big when-playable" href="play/" data-play>Play now</a>
       <span class="soon big when-soon">Coming soon</span>
       <a class="quiet" href="#controls">How to fly</a>
     </div>
-    <p class="fine when-playable">Plays in your browser. Keyboard, mouse or gamepad. Free, nothing to install.</p>
+    <p class="fine when-playable keys-only">Play free with touch, keyboard, mouse or gamepad. No install.</p>
+    <p class="fine when-playable touch-only">Touch controls. Free to play.</p>
     <p class="fine when-soon">The game is still being built. It will play right here, in your browser.</p>
     <p class="cannot when-playable" hidden role="status">This browser may not be able to draw the game. A recent Chrome or Edge with graphics acceleration switched on works best.</p>
   </div>
@@ -153,7 +152,7 @@
   <header class="head">
     <p class="eyebrow">How to fly</p>
     <h2 id="controls-title">Learn it in one jump</h2>
-    <p>For a first flight, take Fjordlinja and let go of the controls: the assist follows the line. You decide when to open and flare.</p>
+    <p>Start with Fjordlinja. Let go of the controls to follow the line, then open and flare on cue.</p>
   </header>
   <ul class="tips">
     <li><h3>Dive, then pull</h3><p>Diving builds speed. Pulling up trades that speed for height.</p></li>
@@ -163,18 +162,19 @@
   </ul>
   <div class="keys-scroll">
     <table class="keys">
-      <thead><tr><th scope="col">Action</th><th scope="col">Keyboard</th><th scope="col">Mouse</th><th scope="col">Gamepad</th></tr></thead>
+      <thead><tr><th scope="col">Action</th><th scope="col">Touch</th><th scope="col">Keyboard</th><th scope="col">Mouse</th><th scope="col">Gamepad</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Jump, open, flare</th><td data-label="Keyboard"><kbd>Space</kbd></td><td data-label="Mouse"><kbd>Click</kbd></td><td data-label="Gamepad"><kbd>A</kbd></td></tr>
-        <tr><th scope="row">Dive, pull up</th><td data-label="Keyboard"><kbd>W</kbd> <kbd>S</kbd></td><td data-label="Mouse">Move down, up</td><td data-label="Gamepad">Stick forward, back</td></tr>
-        <tr><th scope="row">Turn</th><td data-label="Keyboard"><kbd>A</kbd> <kbd>D</kbd></td><td data-label="Mouse">Move left, right<br><span>Under canopy: <kbd>A</kbd> <kbd>D</kbd>, and the mouse looks around</span></td><td data-label="Gamepad">Stick left, right<br><span>Under canopy: right stick looks around</span></td></tr>
-        <tr><th scope="row">Jump again</th><td data-label="Keyboard"><kbd>R</kbd></td><td data-label="Mouse">Click <i>Jump again</i></td><td data-label="Gamepad"><kbd>Y</kbd></td></tr>
-        <tr><th scope="row">Choose a line</th><td data-label="Keyboard"><kbd>L</kbd></td><td data-label="Mouse">Click it</td><td data-label="Gamepad"><kbd>X</kbd></td></tr>
-        <tr><th scope="row">Pause and settings</th><td data-label="Keyboard"><kbd>Esc</kbd></td><td data-label="Mouse"><kbd>Esc</kbd></td><td data-label="Gamepad"><kbd>Start</kbd></td></tr>
+        <tr><th scope="row">Jump, open, flare</th><td data-label="Touch">Tap Jump, tap Open, hold Flare</td><td data-label="Keyboard"><kbd>Space</kbd></td><td data-label="Mouse"><kbd>Click</kbd></td><td data-label="Gamepad"><kbd>A</kbd></td></tr>
+        <tr><th scope="row">Dive, pull up</th><td data-label="Touch">Drag up, drag down</td><td data-label="Keyboard"><kbd>W</kbd> <kbd>S</kbd></td><td data-label="Mouse">Move down, up</td><td data-label="Gamepad">Stick forward, back</td></tr>
+        <tr><th scope="row">Turn</th><td data-label="Touch">Drag left or right<br><span>Under canopy, drag on the right to look around</span></td><td data-label="Keyboard"><kbd>A</kbd> <kbd>D</kbd></td><td data-label="Mouse">Move left, right<br><span>Under canopy: <kbd>A</kbd> <kbd>D</kbd>, and the mouse looks around</span></td><td data-label="Gamepad">Stick left, right<br><span>Under canopy: right stick looks around</span></td></tr>
+        <tr><th scope="row">Jump again</th><td data-label="Touch">Tap <i>Jump again</i></td><td data-label="Keyboard"><kbd>R</kbd></td><td data-label="Mouse">Click <i>Jump again</i></td><td data-label="Gamepad"><kbd>Y</kbd></td></tr>
+        <tr><th scope="row">Choose a line</th><td data-label="Touch">Tap a route, then Jump</td><td data-label="Keyboard"><kbd>L</kbd></td><td data-label="Mouse">Click it</td><td data-label="Gamepad"><kbd>X</kbd></td></tr>
+        <tr><th scope="row">Pause and settings</th><td data-label="Touch">Tap the pause icon</td><td data-label="Keyboard"><kbd>Esc</kbd></td><td data-label="Mouse"><kbd>Esc</kbd></td><td data-label="Gamepad"><kbd>Start</kbd></td></tr>
       </tbody>
     </table>
   </div>
-  <ul class="extra">
+  <p class="touch-only touch-tip">Tap the camera to switch views. For a photo, pause and select Photo mode. Drag to orbit and pinch to zoom.</p>
+  <ul class="extra keys-only">
     <li><kbd>F</kbd> Full screen</li>
     <li><kbd>V</kbd> Photo mode</li>
     <li><kbd>C</kbd> Helmet camera</li>
@@ -208,7 +208,7 @@
   <div class="last-copy">
     <h2 id="last-title">The edge is waiting</h2>
     <p class="when-playable keys-only">Press <kbd>F</kbd> once you are in for full screen.</p>
-    <p class="when-playable touch-only">Flown with a keyboard or gamepad, on a computer.</p>
+    <p class="when-playable touch-only">Drag to steer. Tap Open, then hold Flare to land.</p>
     <p class="when-soon">Not open yet. It will be soon.</p>
     <a class="go big when-playable" href="play/" data-play>Play now</a>
     <span class="soon big when-soon">Coming soon</span>
@@ -223,16 +223,5 @@
   <p><a href="{{repo_url}}" rel="noopener">Source on GitHub</a> · © {{year}} Base Jumper</p>
 </footer>
 
-<dialog class="note" aria-labelledby="note-title">
-  <h2 id="note-title">Bring a keyboard</h2>
-  <p>Base Jumper is flown with a keyboard, a mouse or a gamepad, so it needs a computer. Send yourself the link and jump from there.</p>
-  <div class="note-actions">
-    <button type="button" class="go" data-share>Send the link</button>
-    <button type="button" class="quiet" data-copy>Copy link</button>
-  </div>
-  <p class="note-status" role="status"></p>
-  <p class="note-foot"><a href="play/">Try it on this device anyway</a></p>
-  <form method="dialog"><button class="note-close" aria-label="Close">×</button></form>
-</dialog>
 </body>
 </html>

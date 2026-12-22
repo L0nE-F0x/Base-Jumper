@@ -102,22 +102,46 @@ const fill = (html) => relink(html
   .replace(/\{\{(\w+)\}\}/g, (m, k) => { if (!(k in values)) throw new Error(`Unknown value ${k}`); return esc(values[k]); }));
 const page = (name) => fill(fs.readFileSync(path.join(site, name), 'utf8'));
 
-fs.writeFileSync(path.join(dist, 'index.html'), page('index.html'));
+// Keep the preview in the first kilobyte, ahead of CSS, licence text and game data.
+// Use identical image metadata on the home page and direct game links.
+function preview(route) {
+  const image = esc(siteUrl + '/' + hashed.get('media/og.jpg'));
+  const url = esc(siteUrl + route);
+  const title = 'Base Jumper · Fly the Norwegian fjords';
+  const desc = 'Leap from Ravnafjellet in a wingsuit. Skim the cliffs and land by the fjord. Play free on phone or desktop.';
+  const alt = 'An orange wingsuit over a Norwegian fjord below the Base Jumper title';
+  return [
+    `<meta property="og:title" content="${title}">`,
+    `<meta property="og:description" content="${desc}">`,
+    '<meta property="og:type" content="website">',
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:image" content="${image}">`,
+    `<meta property="og:image:secure_url" content="${image}">`,
+    '<meta property="og:image:type" content="image/jpeg">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    `<meta property="og:image:alt" content="${alt}">`,
+    '<meta property="og:site_name" content="Base Jumper">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    `<meta name="twitter:title" content="${title}">`,
+    `<meta name="twitter:description" content="${desc}">`,
+    `<meta name="twitter:image" content="${image}">`,
+    `<meta name="twitter:image:alt" content="${alt}">`,
+    `<link rel="image_src" href="${image}">`,
+    `<link rel="canonical" href="${url}">`
+  ].join('\n');
+}
+
+fs.writeFileSync(path.join(dist, 'index.html'), page('index.html').replace('<!--preview-->', () => preview('/')));
 fs.writeFileSync(path.join(dist, '404.html'), page('404.html'));
 
 // ---- /play/ --------------------------------------------------------------------------------------------------
 fs.mkdirSync(path.join(dist, 'play'), { recursive: true });
 if (playable) {
-  // The game is published as built. Only link-preview tags are added, so a shared /play/ link shows a picture.
-  const tags = [
-    '<meta property="og:type" content="website">',
-    '<meta property="og:title" content="Base Jumper">',
-    '<meta property="og:description" content="Jump off a cliff above a Norwegian fjord and fly home.">',
-    `<meta property="og:image" content="${esc(siteUrl)}/${hashed.get('media/og.jpg')}">`,
-    '<meta name="twitter:card" content="summary_large_image">',
-    siteUrl ? `<link rel="canonical" href="${esc(siteUrl)}/play/">` : '',
-  ].join('');
-  fs.writeFileSync(path.join(dist, 'play', 'index.html'), gameHtml.replace('<meta charset="utf-8">', (m) => m + tags));
+  const html = gameHtml.replace('<meta charset="utf-8">', '')
+    .replace('<html lang="en">', '<html lang="en" prefix="og: https://ogp.me/ns#">')
+    .replace('<head>', () => '<head>\n<meta charset="utf-8">\n' + preview('/play/'));
+  fs.writeFileSync(path.join(dist, 'play', 'index.html'), html);
 } else {
   fs.writeFileSync(path.join(dist, 'play', 'index.html'), page('coming-soon.html'));
 }

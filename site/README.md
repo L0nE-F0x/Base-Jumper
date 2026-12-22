@@ -4,7 +4,7 @@ The landing page at `/` and the game at `/play/`. Plain HTML, CSS and JavaScript
 
 ## How it meets the game
 
-There is one rule between the two: **`npm run build` writes a self-contained `base-jumper.html` at the repository root.** `site/build.mjs` runs that, checks the result looks like the game, and publishes it unchanged at `/play/` (only link-preview tags are added). Nothing in `src/` or `tools/` knows the website exists, so the game can change freely. If the game does not build, the deploy fails and the previous version stays online.
+There is one rule between the two: **`npm run build` writes a self-contained `base-jumper.html` at the repository root.** `site/build.mjs` runs that, checks the result looks like the game, and publishes it at `/play/` with link-preview tags in the head. Nothing in `src/` or `tools/` knows the website exists, so the game can change freely. If the game does not build, the deploy fails and the previous version stays online.
 
 ## Work on it
 
@@ -26,9 +26,14 @@ Everything shown is recorded from the game itself by `site/capture.mjs`, and com
 npm run build
 node site/capture.mjs              # film, stills, map and link picture (needs Chrome, ffmpeg, ImageMagick)
 node site/capture.mjs stills map   # or only some of them
+node site/capture.mjs social       # new 1200 × 630 JPEG from the in-game camera
 ```
 
 The shots are listed at the top of `capture.mjs` as line and seconds after the jump. The map is drawn from the game's terrain, and the line names, descriptions and lengths shown on the page come from the game at capture time, so re-run `map` when the lines change.
+
+## Sharing the site
+
+The homepage and the playable page share a JPEG and Open Graph metadata in the first kilobyte. The Share button uses a version of the homepage link tied to the image hash. When changing the picture, run the social capture, commit `site/media/og.jpg`, rebuild, and check both the wide and square crops. The site test requests the image and both pages with a WhatsApp user agent. The final card layout is chosen by the receiving app.
 
 ## Settings
 
