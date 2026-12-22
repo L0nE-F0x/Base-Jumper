@@ -1,5 +1,5 @@
 @font-face{font-family:Ravn;src:url(/*FONT*/) format("truetype");font-display:block}
-:root{--u:min(0.0926vh,0.0521vw);--bone:#f3eddf;--dim:#c9cfcb;--ink:#0f1c22;--orange:#ff6a2b;--amber:#ffb83d;--red:#ff4331;--text:Seravek,"Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif}
+:root{--u:max(min(0.0926vh,0.0521vw),0.62px);--bone:#f3eddf;--dim:#c9cfcb;--ink:#0f1c22;--orange:#ff6a2b;--amber:#ffb83d;--red:#ff4331;--text:Seravek,"Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
@@ -95,3 +95,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:calc
 #fps{position:absolute;right:calc(20*var(--u));top:calc(16*var(--u));font-family:Ravn;font-size:calc(21*var(--u));opacity:0}
 #ui.clean #hud>*:not(#open),#ui.clean .mark{opacity:0!important}
 @media (prefers-reduced-motion:reduce){#open.l2,#open.l3,#open.l4{animation:none}}
+@media (max-aspect-ratio:8/5),(max-width:1120px){#pause .sets{left:calc(560*var(--u));width:calc(660*var(--u))}#pause .how{left:calc(120*var(--u));top:calc(720*var(--u));grid-template-columns:repeat(3,auto);gap:calc(18*var(--u)) calc(50*var(--u))}#pause .note{left:calc(120*var(--u))}}
+@media (max-height:520px){#pause .how{display:none}}
+#ui:has(#pause.on) #hud{opacity:0}@media (max-height:520px){#result .panel{bottom:calc(24*var(--u))}#result h2{font-size:calc(56*var(--u))}}
