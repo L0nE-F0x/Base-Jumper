@@ -18,7 +18,8 @@ const eastWall = profile([[-60, 0], [0, 5], [90, 40], [230, 142], [320, 275], [4
 const westWall = profile([[-60, 0], [0, 6], [110, 50], [240, 140], [330, 300], [392, 520], [480, 585], [530, 800], [600, 905], [760, 985], [1050, 1110], [1600, 1420]]);
 const fjordWall = profile([[-400, -180], [-60, -60], [0, 6], [60, 60], [170, 190], [270, 420], [360, 560], [440, 860], [560, 1010], [900, 1200], [1500, 1420]]);
 const headDrop = profile([[0, 0], [3, 24], [14, 140], [32, 296], [58, 402], [84, 446], [120, 560], [190, 690], [300, 838], [450, 1005], [620, 1160], [900, 1330]]);
-const prow = profile([[0, 0], [3, 42], [12, 205], [28, 372], [52, 470], [96, 585], [190, 760], [330, 950], [500, 1120], [700, 1255], [900, 1330]]);
+const nose = profile([[0, 0], [0.5, 2.2], [1.6, 13], [3.2, 40], [6, 88], [12, 190], [28, 380], [52, 480], [96, 600], [190, 780], [330, 960], [900, 1340]]); // solid rock under the exit
+const prow = profile([[0, 0], [0.5, 2.0], [1.6, 11], [3.4, 40], [12, 186], [28, 372], [52, 470], [96, 585], [190, 760], [330, 950], [500, 1120], [700, 1255], [900, 1330]]);
 
 export function makeMacro(far, { seed = 21, size = 8600 } = {}) {
   const nz = new Noise(seed), nb = new Noise(seed + 5), nc = new Noise(seed + 9);
@@ -69,13 +70,16 @@ export function makeMacro(far, { seed = 21, size = 8600 } = {}) {
     // the gorge: a slot between the great wall and the shoulder. Filled from below, cut from above.
     { const q = nearest(G, x, z); if (q.d < 320) { const wob = 10 * nc.fbm2(x / 44, z / 44, 3) + 7 * nz.n2(x / 95, z / 95), hwid = q.c[3] + wob * 0.4, d = q.d - hwid, stepUp = 26 + 9 * nz.n2(x / 60, z / 60 + 3), wall = d < 0 ? 4 * (q.d / hwid) ** 2 : 4 + (d * 3.9 < stepUp ? d * 3.9 : d * 3.9 < stepUp + 26 ? stepUp + (d * 3.9 - stepUp) * 0.22 : stepUp + 5.7 + (d * 3.9 - stepUp - 26) * 1.15), y = q.c[2] + wall;
       const open = sstep(0, 5, q.s) * (1 - 0.35 * sstep(G.length - 14, G.length - 1, q.s)); if (q.side < 0) { const bench = q.c[2] + 108 + 30 * nz.n2(x / 70, z / 70); h = lerp(h, Math.max(h, Math.min(y, bench)), (1 - sstep(150, 300, q.d)) * open); } else { const crest = q.c[2] + (82 + 26 * nz.n2(x / 85 + 7, z / 85) + 14 * chi) * open - 1.75 * Math.max(0, q.d - 62) ; h = lerp(h, Math.max(h, Math.min(y, crest)), (1 - sstep(170, 300, q.d)) * open); } if (q.s > 0.01 && q.s < G.length - 1.02) h = Math.min(h, y); } }
-    { const e = G[G.length - 1], p = G[G.length - 4], L = Math.hypot(e[0] - p[0], e[1] - p[1]), ux = (e[0] - p[0]) / L, uz = (e[1] - p[1]) / L, a = (x - e[0]) * ux + (z - e[1]) * uz, b = Math.abs(-(x - e[0]) * uz + (z - e[1]) * ux); if (a > -2 && a < 420) { const drop = a < 0 ? 0 : a < 5 ? a * 9 : a < 22 ? 45 + (a - 5) * 6.2 : 150 + (a - 22) * 0.62; const wide = Math.max(0, b - 26 - a * 0.55 + chi * 22); h = Math.min(h, e[2] - drop + wide * 2.6 + (a < 0 ? 0 : 0)); h = Math.max(h, 30); } }
+    { const e = G[G.length - 1], p = G[G.length - 4], L = Math.hypot(e[0] - p[0], e[1] - p[1]), ux = (e[0] - p[0]) / L, uz = (e[1] - p[1]) / L, a = (x - e[0]) * ux + (z - e[1]) * uz, b = Math.abs(-(x - e[0]) * uz + (z - e[1]) * ux); if (a > -2 && a < 330) { // over the edge, then a fan of stones that meets the valley floor
+      const drop = a < 0 ? 0 : a < 5 ? a * 9 : a < 22 ? 45 + (a - 5) * 6.2 : 150 + (a - 22) * 0.5; const wide = Math.max(0, b - 26 - a * 0.5 + chi * 22 + 14 * nz.n2(x / 60, z / 60)); const bed = smax(e[2] - drop, fy + 2.5 + 2 * nz.n2(x / 70, z / 70 + 5), 22); const cut = Math.min(h, bed + wide * 2.3 - 9 * sstep(0, 30, wide) * sstep(0, 1, wide)); h = lerp(cut, h, sstep(150, 330, a + b * 0.25)); } }
     // the exit prow: a flat table with nothing under its nose
-    { const dx = x - ex.x, dz = z - ex.z, r0 = Math.hypot(dx, dz); if (r0 < 420) { const a = dx * fw[0] + dz * fw[1], b = dx * rt[0] + dz * rt[1], jx = 1.7 * nc.n2(x / 9, z / 9) + 0.7 * nc.n2(x / 3.4, z / 3.4);
-      const oy0 = Math.abs(b) - 15 - Math.max(0, -a - 4) * 1.5, of = Math.hypot(Math.max(a - 14, 0), Math.max(oy0, 0)), oj = Math.hypot(Math.max(a - 14 - jx, 0), Math.max(oy0 - jx, 0)), od = lerp(oj, of, sstep(1, 7, of));
+    { const dx = x - ex.x, dz = z - ex.z, r0 = Math.hypot(dx, dz); if (r0 < 420) { const a = dx * fw[0] + dz * fw[1], b = dx * rt[0] + dz * rt[1], jx = (1.9 * nc.n2(x / 9, z / 9) + 0.8 * nc.n2(x / 3.4, z / 3.4)) * lerp(0.12, 1, sstep(1.5, 9, Math.abs(b)));
+      const oy0 = Math.abs(b) - 15 - Math.max(0, -a - 4) * 1.5, of = Math.hypot(Math.max(a - 14.2, 0), Math.max(oy0, 0)), oj = Math.hypot(Math.max(a - 14.2 - jx, 0), Math.max(oy0 - jx, 0)), od = lerp(oj, of, sstep(1, 7, of));
       const spread = Math.max(0, Math.abs(b) - 46 - Math.max(a, 0) * 0.42 + but * 34 + chi * 14), lim = ex.y - prow(Math.max(0, od + (but * 26 + chi * 12) * sstep(26, 110, od))) + spread * 3.2 + Math.max(0, -a - 30) * 6;
-      if (od > 0) h = smin(h, lim, 2.5); const top = ex.y + 0.35 * nc.n2(x / 5, z / 5) + Math.max(0, -a - 13) * 0.2 + 5 * sstep(20, 70, -a) * nc.n2(x / 19, z / 19);
-      const on = (od <= 0 ? 1 : 0) * sstep(-150, -40, a); if (on > 0) h = lerp(h, top, on); } }
+      const front = sstep(-26, -9, a), deep = Math.min(14.2 - a, -oy0); if (od > 0) { h = Math.max(h, ex.y + 0.1 - 400 * (1 - front) - nose(od) - 5 * sstep(4, 30, od) * nc.ridged2(x / 21, z / 21, 3)); h = smin(h, lim, Math.min(2.5, od * 0.8 + 0.01)); } // flat gneiss that has come off in sheets: low steps with sharp edges, rising inland
+      const st = -(a + 0.45 * b) / 7.5 + 1.1 * nc.n2(x / 15, z / 15) + 0.25 * nc.n2(x / 4, z / 4), sheet = Math.floor(st) + sstep(0.88, 1, st - Math.floor(st)), rise = 0.2 * sstep(1.5, 6, Math.max(-a + 11, Math.abs(b) * 0.6));
+      const top = ex.y + 0.05 * nc.n2(x / 5, z / 5) + clamp(sheet, -3, 12) * rise + Math.max(0, -a - 13) * 0.17 + 4 * sstep(20, 70, -a) * nc.n2(x / 19, z / 19);
+      const on = lerp(sstep(0, 22, deep), od <= 0 ? 1 : 0, front) * sstep(-150, -40, a); if (on > 0) h = lerp(h, top, on); } }
     return h;
   };
   return { macro, polys: { V, F, S, R, G, SH }, valley: v, fjord: f };

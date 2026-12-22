@@ -6,6 +6,8 @@ export class Ground {
   constructor(w) { this.P = w.P; this.near = w.grids.near; this.far = w.grids.far; this.sun = w.sun; this.box = w.boxes; this.hit = { d: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, i: 0, j: 0 }; this.stack = new Int32Array(4096); this.skey = new Float32Array(4096); }
   isNear(x, z) { return x > NEAR_X0 + 9 && z > NEAR_Z0 + 9 && x < NEAR_X0 + (NEAR_N - 4) * NEAR_CELL && z < NEAR_Z0 + (NEAR_N - 4) * NEAR_CELL; }
   height(x, z) { return this.isNear(x, z) ? bil(this.near, NEAR_N, (x - NEAR_X0) / NEAR_CELL, (z - NEAR_Z0) / NEAR_CELL) : bil(this.far, FAR_N, (x - FAR_0) / FAR_CELL, (z - FAR_0) / FAR_CELL); }
+  // the drawn surface under a spot, found by walking down on the real triangles
+  floor(x, y, z) { for (let i = 0; i < 40; i++) { const h = this.closest(x, y, z, 30); if (!h || h.d < 0.012) break; y -= h.d; } return y; }
   normal(x, z, e = 3) { const a = this.height(x - e, z) - this.height(x + e, z), b = this.height(x, z - e) - this.height(x, z + e), L = Math.hypot(a, 2 * e, b); return [a / L, (2 * e) / L, b / L]; }
   sunlit(x, y, z) { const nr = this.isNear(x, z), S = nr ? this.sun.near : this.sun.far, f = (q) => (nr ? bil(S[q], NEAR_N, (x - NEAR_X0) / NEAR_CELL, (z - NEAR_Z0) / NEAR_CELL) : bil(S[q], FAR_N, (x - FAR_0) / FAR_CELL, (z - FAR_0) / FAR_CELL)), a = f(1), b = f(0); return clamp((y - a) / Math.max(b - a, 0.5), 0, 1); }
   // nearest point on the actual triangles within `max` metres; returns the shared hit record or null
