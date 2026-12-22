@@ -37,10 +37,10 @@ export class Env {
       // Wind-blown inversions. Integrate a vertical density profile along the ray
       // and modulate it at the point where the ray passes closest to the layer.
       If(L.greaterThan(250), () => {
-        const t = clamp(float(175).sub(h0).mul(v.y).add(3200).div(v.y.mul(v.y).add(6400)),0.12,0.91);
+        const t = min(1,float(3600).div(L)).mul(mix(0.46,0.81,smoothstep(200,1000,h0)));
         const x = cameraPosition.xz.add(v.xz.mul(t)).add(this.time.mul(vec2(6,2))).toVar();
         const bank = textureLevel(this.cloud, x.div(3700), 1).r.mul(0.73).add(textureLevel(this.cloud,x.div(980),1).r.mul(0.32));
-        const depth = seg(0.00056, 185, h0, h1, min(7800,L)).mul(bank).mul(smoothstep(250,1050,L));
+        const depth = seg(0.00044, 185, h0, h1, min(7800,L)).mul(mix(bank,0.37,smoothstep(3200,8300,L))).mul(smoothstep(250,1050,L));
         const light = mix(vec3(0.38,0.54,0.75),vec3(1.9,1.06,0.53),vis.mul(forward.mul(0.72).add(0.28)));
         air.assign(mix(light,air,exp(depth.negate())));
       });
