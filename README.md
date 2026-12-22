@@ -2,6 +2,8 @@
 
 **Wingsuit BASE jumping above a Norwegian fjord, in your browser.** Jump off Ravnafjellet, fly close to the rock, open your parachute in time and land in a meadow.
 
+**[Play in your browser](https://base-jumper-game.netlify.app)** with a keyboard, mouse or gamepad.
+
 ![A wingsuit flyer above a Norwegian fjord, with the Base Jumper title](site/media/og.jpg)
 
 ## Play offline
