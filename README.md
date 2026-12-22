@@ -1,42 +1,42 @@
 # Base Jumper
 
-Wingsuit BASE jumping above a Norwegian fjord. The whole game is one file: **base-jumper.html**.
-Double-click it and it plays. It needs no internet, no server and nothing installed.
+Double-click **base-jumper.html**. That's the entire game, including three.js. Send just that file to a friend. No server, internet or installation is needed. Use a recent Chrome or Chromium with graphics acceleration. The game tries WebGPU first and falls back to WebGL 2.
 
-It wants a recent Chrome or Edge with graphics acceleration on. It draws with WebGPU, and with WebGL 2 where WebGPU is missing.
+## Your first jump
 
-## How to play
+Press **Space**, select **Fjordlinja**, then press **Space** to jump. Let go of the controls to follow the streak of light. Experiment with short turns. The assist steers toward the meadow under canopy too. You decide when to open and flare. Tap **Space** when *Open chute* appears. Hold **Space** at the flare prompt, about five metres off the ground.
 
-| | Keyboard | Mouse | Gamepad |
+| Action | Keyboard | Mouse | Standard gamepad |
 |---|---|---|---|
-| Jump, open the parachute, flare | Space | Click | A |
-| Dive, pull up | W, S | Down, up | Stick forward, back |
-| Turn | A, D | Left, right | Stick left, right |
-| Start again at once | R | R | Y |
-| Choose a line | L | L | X |
-| Pause and settings | Esc | Esc | Start |
+| Jump, open, hold to flare | Space | Left click, hold for flare | A |
+| Dive / pull up | W / S | Down / up | Stick forward / back |
+| Bank or steer under canopy | A / D | Left / right in the suit, A / D under canopy | Stick left / right |
+| Look around under canopy | | Move mouse | Right stick |
+| Switch chase / helmet camera in flight | C | | LB or RB |
+| Retry / return to lines | R / L | Result buttons | Y / X |
+| Choose at the exit | Arrows or 1–4 | Hover or click | D-pad |
+| Pause and settings | Esc | | Start |
 
-Diving builds speed, and pulling up trades that speed for height. Flying close to rock scores more the longer you hold it.
-Open while the marker on the right is in the orange, steer to a meadow, and flare just before you touch down.
+**V** freezes a view for photos. Drag or use the arrows to orbit, scroll or use + and − to zoom. Save PNG captures just the scene. Press **V** again to return. Photo mode is also in the pause menu. **H** hides the instruments, **F** toggles full screen and **M** mutes sound.
 
-- **Fjordlinja** (easy): a long glide down the valley to the boathouses.
-- **Eggen** (fast): along the crest of the ridge.
-- **Juvet** (hard): down through the gully and out past the waterfall.
-- **Fri flukt**: no line, fly where you like.
+## Flying better lines
 
-## Changing it
+Dive to build speed and pull up to trade it for height. Flying within 25 m scores points. Spend time within 17 m to build a multiplier. Hold the route, open in the orange band and land softly near the centre of a meadow for more points. The results show your personal best or the next score to aim for.
+
+- **Fjordlinja** skims the upper ridge and banks over the river. Turn off Fjordlinja assist in settings for a manual run.
+- **Eggen** sticks to the crest all the way down to the fjord.
+- **Juvet** threads the narrow gorge. Open as you clear the falls.
+- **Fri flukt** gives you the whole mountain without a marked line.
+
+Quality is automatic by default. Esc also lets you adjust the camera, shake, blur, controls, music and master sound. Settings and scores stay in this browser when local storage is available.
+
+## Building from source
 
     npm install
-    node tools/build.mjs          # writes base-jumper.html
-    node tools/build.mjs --dev    # the same, readable, for debugging
+    node tools/build.mjs
 
-| Folder | What is in it |
-|---|---|
-| `src/` | the game: flight, camera, scoring, sound, screens |
-| `src/world/`, `src/render/` | mountains, water, trees, buildings, sky, light |
-| `src/jumper/` | the jumper, the suit and the parachute |
-| `tools/bake/` | makes the landscape (`assets/world.bin`) |
-| `tools/lines.mjs` | fits the three lines to the landscape; run it after every bake |
-| `tools/film.mjs`, `tools/keys.mjs`, `tools/layout.mjs` | fly whole jumps, play with real key presses, check the text at many window sizes |
+The release build writes base-jumper.html. For editable source see src/, including world/, render/, jumper/ and ui/. All artwork, lettering and sound are made in code. The three.js MIT notice is embedded in the HTML. If the terrain changes, run node tools/bake/bake.mjs and then node tools/lines.mjs before rebuilding.
 
-Everything in it (landscape, textures, lettering and sound) is made by the code here. The only library is three.js.
+The browser checks use the built file. Run `node tools/offline.mjs` to test all three landings and saved scores in one isolated offline copy. The scripts use local Linux browser paths. For a real-time keyboard flight, replace `fjord` below with `ridge` or `gorge` to try the other routes. Omit `--headless` to watch the jump in a desktop window.
+
+    WORK="$PWD/.cache" node tools/real.mjs /usr/bin/google-chrome-stable fjord 19382 --headless
