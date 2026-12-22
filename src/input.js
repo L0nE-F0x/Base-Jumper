@@ -1,6 +1,6 @@
 // Keyboard, mouse and gamepad become the same few numbers and the same few actions.
 import { clamp } from './util.js';
-const KEYS = { Space: 'act', Enter: 'ok', NumpadEnter: 'ok', KeyR: 'again', Backspace: 'back', Escape: 'pause', KeyP: 'pause', KeyC: 'view', KeyM: 'mute', KeyH: 'hud', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3', Digit4: 'n4', Tab: 'lines', KeyL: 'lines', KeyF: 'full' };
+const KEYS = { Space: 'act', Enter: 'ok', NumpadEnter: 'ok', KeyR: 'again', Backspace: 'back', Escape: 'pause', KeyP: 'pause', KeyC: 'view', KeyV: 'photo', Minus: 'out', Equal: 'in', KeyM: 'mute', KeyH: 'hud', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Digit1: 'n1', Digit2: 'n2', Digit3: 'n3', Digit4: 'n4', Tab: 'lines', KeyL: 'lines', KeyF: 'full' };
 const PAD = ['act', 'back', 'lines', 'again', 'view', 'view', '', '', '', 'pause', '', '', 'up', 'down', 'left', 'right'];
 const zone = (v) => { const a = Math.abs(v); return a < 0.13 ? 0 : Math.sign(v) * Math.pow((a - 0.13) / 0.87, 1.35); };
 export class Input {

@@ -185,3 +185,12 @@ kbd{font:750 calc(18*var(--u))/1 var(--text);border-radius:calc(4*var(--u));clip
 #open.l5 kbd{background:var(--amber)}
 #title p{gap:.75em;letter-spacing:.14em}#title p i{width:1.75em}
 @media(max-height:520px){#pause .row{padding-block:calc(3*var(--u))}}
+
+#photo{display:none}
+#ui.photo>:not(#photo){visibility:hidden!important;pointer-events:none!important}
+#ui.photo button:not(#photo button){pointer-events:none}
+#ui.photo:not(.hideBar) #photo{display:flex;align-items:center;position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);gap:1em;background:#091827e8;padding:.75em 1em;border-radius:.3em;font-size:clamp(13px,1.6vh,24px);width:max-content;max-width:96vw;pointer-events:auto}
+#photo b,#photo button{letter-spacing:.04em;font:800 1em var(--text);text-transform:uppercase;white-space:nowrap}
+#photo button{background:var(--bone);color:var(--ink);padding:.6em .8em;text-shadow:none}
+#photo button:first-of-type{background:var(--orange)}
+#photo button:hover{background:#fff}
