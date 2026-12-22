@@ -1,0 +1,8 @@
+// Flies the physics without a browser: open air, pulls, dives and turns. node tools/fly.mjs
+import fs from 'node:fs'; import { buildWorld } from '../src/worker.js'; import { Ground } from '../src/world/ground.js'; import { Flyer, STEP, polar, G, MASS, AREA, RHO } from '../src/flight.js';
+const az = 222 * Math.PI / 180, el = 38 * Math.PI / 180, SUN = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)]; const w = buildWorld(new Uint8Array(fs.readFileSync(new URL('../assets/world.bin', import.meta.url))), SUN); export const ground = new Ground(w), world = w;
+if (process.argv[1].endsWith('fly.mjs')) {
+  for (const p of [-1, -0.5, 0, 0.3, 0.6, 1]) { const [cl, cd] = polar(p), v = Math.sqrt(2 * MASS * G / (RHO * AREA * Math.hypot(cl, cd))); console.log('steady', p, 'L/D', (cl / cd).toFixed(2), 'v', v.toFixed(1), 'sink', (v * cd / Math.hypot(cl, cd)).toFixed(1)); }
+  const run = (name, ctl, T = 30) => { const f = new Flyer(ground); f.jump(); const s = f.p.slice(); let log = []; for (let i = 0; i < T * 120 && !f.out; i++) { f.step(ctl(f, i / 120)); if (i % 120 === 0) log.push(`${(i / 120)}s ${Math.hypot(f.p[0] - s[0], f.p[2] - s[2]) | 0}m out ${(s[1] - f.p[1]) | 0}m down ${f.speed.toFixed(0)}m/s near ${f.near.toFixed(0)}`); } console.log('\n' + name + (f.out ? ' ENDED ' + f.out.kind + ' ' + f.out.p.map(Math.round) : '')); console.log(log.filter((_, i) => i < 9 || i % 4 === 0).join('\n')); };
+  run('hands off', () => ({ x: 0, y: 0, brake: 0 }), 90); run('zoom: dive 10 s then pull', (f, t) => ({ x: 0, y: t > 6 && t < 12 ? -1 : t > 12 && t < 17 ? 1 : 0, brake: 0 }), 26); run('full turn', (f, t) => ({ x: t > 7 ? 1 : 0, y: t > 7 ? 0.25 : 0, brake: 0 }), 24);
+}

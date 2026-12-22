@@ -16,7 +16,7 @@ const sh = (f) => { const s = new SharedArrayBuffer(f.length * 4); new Float32Ar
 // the net is stored the way the game will read it, so both sides agree exactly
 const NW = 512, half = 24000, wx = new Float32Array(NW * NW), wz = new Float32Array(NW * NW); { const X = wp.subarray(0, wn * wn), Z = wp.subarray(wn * wn); for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) { const u = (i / (NW - 1)) * (wn - 1), v = (j / (NW - 1)) * (wn - 1), a = Math.min(u | 0, wn - 2), b = Math.min(v | 0, wn - 2), f = u - a, g = v - b, k = b * wn + a, bl = (A) => (A[k] * (1 - f) + A[k + 1] * f) * (1 - g) + (A[k + wn] * (1 - f) + A[k + wn + 1] * f) * g; wx[j * NW + i] = bl(X); wz[j * NW + i] = bl(Z); } }
 const eX = encodeField(wx, NW, 0.12), eZ = encodeField(wz, NW, 0.12), dX = decodeField(eX).data, dZ = decodeField(eZ).data;
-const args = { far: share(far), macroGrid: share(raw), finGrid: share(weathered), wx: sh(dX), wz: sh(dZ), wn: NW };
+const args = { far: share(far), macroGrid: share(raw), softGrid: share((() => { const g = raw.clone(); g.blur(2, 2); return g; })()), finGrid: share(weathered), wx: sh(dX), wz: sh(dZ), wn: NW };
 const geo = await parallelRows({ mod: new URL('./final.mjs', import.meta.url).href, fn: 'geoRows', args, w: N, h: N, ch: 2 }); log('surface');
 const sky = await parallelRows({ mod: new URL('./final.mjs', import.meta.url).href, fn: 'skyRows', args: { ...args, finGrid: share(done) }, w: SK, h: SK }); log('sky light');
 const h = new Float32Array(N * N), d = new Float32Array(N * N); for (let k = 0; k < N * N; k++) { h[k] = geo[k * 2]; d[k] = geo[k * 2 + 1]; }
