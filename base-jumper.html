@@ -86231,17 +86231,18 @@ var<${access}> ${name} : ${structName};`;
       const grab = (t, c3, gx, gy) => texture(t, c3).grad(gx, gy), top = (t, s2, ox = 0) => grab(t, p.xz.div(s2).add(ox), px2.xz.div(s2), py2.xz.div(s2));
       const slope = float(1).sub(N3.y).toVar(), y = p.y, macro = top(tex.turf, 610).toVar(), m2 = top(tex.turf, 173, 0.37).toVar(), wob = macro.w.sub(0.5).add(m2.w.sub(0.5).mul(0.7)).toVar();
       const n = vec3(N3).toVar(), alb = vec3(0.2).toVar(), wetness = float(0).toVar(), gloss = float(0).toVar();
-      const rockW = smoothstep2(0.13, 0.3, slope.add(wob.mul(0.16)).add(m2.z.sub(0.5).mul(0.1)).add(smoothstep2(500, 1150, y).mul(0.035)).sub(smoothstep2(260, 40, y).mul(0.05))).toVar(), rh = float(0.5).toVar();
+      const rockW = smoothstep2(0.13, 0.3, slope.add(wob.mul(0.16)).add(m2.z.sub(0.5).mul(0.1)).add(smoothstep2(500, 1150, y).mul(0.035)).sub(smoothstep2(260, 40, y).mul(0.05))).toVar(), rh = float(0.5).toVar(), G3 = normalize2(cross(px2, py2)).toVar();
+      rockW.assign(max(rockW, smoothstep2(0.46, 0.66, float(1).sub(abs(G3.y)))));
       {
         const e = smoothstep2(75, 25, length(p.xz.sub(vec2(820, 700)))), q = top(tex.turf, 19, 0.11).w.mul(0.6).add(top(tex.turf, 5.1, 0.3).w.mul(0.4));
         rockW.assign(max(rockW, smoothstep2(760, 1120, y).mul(smoothstep2(0.4, 0.54, q.add(e.mul(0.17))))));
       }
       const rockC = vec3(0).toVar(), rn = vec3(0).toVar();
       If(rockW.greaterThan(4e-3), () => {
-        const w = pow(abs(N3), vec3(4)).toVar();
+        const M4 = normalize2(mix(G3, N3.mul(select(dot(G3, N3).lessThan(0), -1, 1)), smoothstep2(0.35, 0.75, abs(dot(G3, N3))))).toVar(), w = pow(abs(M4), vec3(4)).toVar();
         w.divAssign(w.x.add(w.y).add(w.z));
         const pl = [w.x.greaterThan(0.03), w.z.greaterThan(0.03), w.y.greaterThan(0.03)];
-        const flat = smoothstep2(0.8, 0.95, N3.y).toVar(), put = (s2, ox, k, kf = 0) => {
+        const flat = smoothstep2(0.8, 0.95, abs(M4.y)).toVar(), put = (s2, ox, k, kf = 0) => {
           const v4 = vec4(0).toVar(), t2 = float(0).toVar(), one = (on, wt, c4, gx, gy, f2) => If(on, () => {
             const q = texture(tex.rock, c4.div(s2).add(ox)).grad(gx.div(s2), gy.div(s2)).toVar();
             v4.addAssign(q.mul(wt));
@@ -86534,7 +86535,8 @@ var<${access}> ${name} : ${structName};`;
         const rap = smoothstep2(0.018, 0.05, f.z.add(b4.z.sub(0.6).mul(0.03))).toVar(), D2 = length(cameraPosition.sub(p));
         const edge = smoothstep2(0.55, 0.05, depth2).mul(0.7), foam = clamp2(rap.mul(0.75).add(edge).mul(smoothstep2(0.6, 0.82, a5.z.mul(0.5).add(b4.z.mul(0.5)).add(rap.mul(0.12)))), 0, 0.9).toVar();
         const tint = mix(vec3(0.05, 0.15, 0.13), vec3(0.018, 0.085, 0.085), smoothstep2(0.6, 2.6, depth2));
-        return this.surface(p, vec3(r.x, 1, r.y), depth2.mul(1.4), tint, foam, float(0.25).add(rap.mul(0.6)));
+        const o = this.surface(p, vec3(r.x, 1, r.y), depth2.mul(1.4), tint, foam, float(0.25).add(rap.mul(0.6))).toVar();
+        return vec4(o.xyz, o.w.mul(smoothstep2(0.06, 0.75, p.y)).mul(smoothstep2(1, 0.8, abs(f.y).div(f.w))));
       })();
       const mesh = new T2.Mesh(g, m);
       mesh.renderOrder = 31;
@@ -87184,7 +87186,7 @@ var<${access}> ${name} : ${structName};`;
         const o = (j * N2 + i) * 4, x = P[o], y = P[o + 1], z = P[o + 2], dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
         if (dx * dx + dy * dy + dz * dz > R * R || y < 0.9) continue;
         const e = o + 4, s = o + N2 * 4, f = s + 4, ax = P[e] - x, az = P[e + 2] - z, bx = P[s] - x, bz = P[s + 2] - z, area2 = Math.abs(ax * bz - az * bx), rise = (Math.abs(P[e + 1] - y) + Math.abs(P[s + 1] - y)) / Math.max(Math.sqrt(area2), 0.05);
-        if (rise > 1.5) continue;
+        if (rise > (y > 860 ? 0.5 : 0.8)) continue;
         const c2 = ((j >> 1) * M4 + (i >> 1)) * 4, wood = C2[c2] / 255, field = C2[c2 + 2] / 255, grav = C2[c2 + 3] / 255, high = y > 860;
         let d2 = high ? hash2(i >> 3, j >> 3, 2) > 0.62 ? 0.8 : 0.03 : grav > 0.45 ? 0.05 : field > 0.5 ? 15 : 9 * (1 - wood * 0.7);
         d2 *= this.amount * area2;
@@ -89172,6 +89174,7 @@ var<${access}> ${name} : ${structName};`;
       this.dead = res.dead;
       if (res.dead) {
         this.state = "crash";
+        this.over = null;
         this.slow = 0.12;
         this.chase.shake(1);
         this.audio.crash(o.speed, res.wet);
@@ -89347,8 +89350,34 @@ var<${access}> ${name} : ${structName};`;
       } else this.p.y = damp2(this.p.y, this.ground.floor(this.p.x, this.p.y + 0.6, this.p.z) + FOOT, 14, dt);
       this.fall = Math.min(1, this.fall + dt / 2.6);
     }
+    overlook() {
+      const p = this.p, G3 = this.ground, o = { x: p.x, y: p.y + 9, z: p.z, a: 0 };
+      let far = -1;
+      for (let i = 0; i < 24; i++) {
+        const r = i < 12 ? 7 : 16, a5 = i * Math.PI / 6, x = p.x + Math.sin(a5) * r, z = p.z - Math.cos(a5) * r, y = Math.max(p.y + 5, G3.height(x, z) + 7), h = G3.closest(x, y, z, 5);
+        if (h) continue;
+        for (let k = 0; k < 16; k++) {
+          const b4 = k * Math.PI / 8, sx = Math.sin(b4), cz = -Math.cos(b4);
+          let d2 = 12;
+          while (d2 < 5200 && G3.height(x + sx * d2, z + cz * d2) < y - d2 * 0.04) d2 *= 1.22;
+          const s = Math.min(d2, 5200) * (0.75 + 0.25 * Math.max(0, sx * 0.1 - cz));
+          if (s > far) {
+            far = s;
+            o.x = x;
+            o.y = y;
+            o.z = z;
+            o.a = b4;
+          }
+        }
+      }
+      return o;
+    }
     crashed(real) {
-      this.post.fade.value = damp2(this.post.fade.value, this.st > 0.25 ? 0.55 : 0, 3.2, real);
+      if (!this.over && this.st > 0.75) {
+        this.over = this.overlook();
+        this.chase.trauma = 0;
+      }
+      this.post.fade.value = damp2(this.post.fade.value, this.over ? 0.16 : this.st > 0.2 ? 1 : 0, this.over ? 2.4 : 8, real);
       const d2 = this.crashDir;
       this.p.x += d2[0] * 0.35 * real * this.slow;
     }
@@ -89596,6 +89625,14 @@ var<${access}> ${name} : ${structName};`;
         this.ease(dt);
       } else if (S === "crash") {
         c2.near = 0;
+        const o = this.over;
+        if (o) {
+          const t = this.st - 0.75, a5 = o.a + (t * 0.012 - 0.05);
+          c2.pos.set(o.x, o.y + 2 * (1 - Math.exp(-t * 0.12)), o.z);
+          c2.goal.set(o.x + Math.sin(a5) * 100, c2.pos.y - 9, o.z - Math.cos(a5) * 100);
+          c2.up.set(0, 1, 0);
+          c2.fov = this.set.fov - 6;
+        }
         c2.place(dt, c2.pos, c2.goal, c2.up);
       } else if (S === "down") {
         if (this.downT !== this.jumps) {
@@ -90549,7 +90586,7 @@ var<${access}> ${name} : ${structName};`;
           const e = cam.matrixWorldInverse.elements, z = e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14];
           if (z < -4) {
             v.project(cam);
-            if (Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05) {
+            if (Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && !(v.y < -0.42 && (Math.abs(v.x) > 0.62 || Math.abs(v.x) < 0.5))) {
               o = 1;
               m.m.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px,${((0.5 - v.y * 0.5) * h).toFixed(1)}px)`;
               this.text(m.d, `${Math.round(d2 / 10) * 10} m`);
@@ -90713,7 +90750,7 @@ var<${access}> ${name} : ${structName};`;
   };
   var ORDER = ["low", "medium", "high", "ultra"];
   var pick = (ms, gl) => {
-    const o = ms < 6 ? "ultra" : ms < 13.5 ? "high" : ms < 27 ? "medium" : "low";
+    const o = ms < 3.6 ? "ultra" : ms < 13.5 ? "high" : ms < 27 ? "medium" : "low";
     return gl && o === "ultra" ? "high" : o;
   };
 
@@ -90802,16 +90839,29 @@ var<${access}> ${name} : ${structName};`;
         here();
       }
     });
-    const [world, engine] = await Promise.all([worldP, createRenderer({ canvas, forceGL: dev.has("gl"), power: dev.has("lp") ? "low-power" : "high-performance" }).catch((e) => ({ error: e }))]);
+    const [world, engine] = await Promise.all([worldP, createRenderer({ canvas, forceGL: dev.has("gl") || store.get("gl") === navigator.userAgent, power: dev.has("lp") ? "low-power" : "high-performance" }).catch((e) => ({ error: e }))]);
     mark("world");
     if (engine.error) {
       console.warn(engine.error);
       return fail("Sorry", "This browser cannot draw the game. Open the file in a recent version of Chrome, Edge, Firefox or Safari, and check that graphics acceleration is switched on in its settings.");
     }
-    const { renderer, backend, info } = engine, gl = backend !== "WebGPU";
-    console.info("Base Jumper:", backend, info.vendor, info.arch, info.name);
-    ui.progress(0.57, "Painting the rock");
-    await paint2();
+    const { renderer, backend, info } = engine, gl = backend !== "WebGPU", born = performance.now();
+    let gone = false;
+    renderer.backend.device?.lost?.then((i) => {
+      if (i.reason === "destroyed" || gone) return;
+      gone = true;
+      renderer.setAnimationLoop(null);
+      if (performance.now() - born < 2e4) {
+        store.set("gl", navigator.userAgent);
+        location.hash = [location.hash.slice(1), "gl"].filter(Boolean).join("&");
+        location.reload();
+        return;
+      }
+      fail("Lost the picture", "The graphics card stopped answering. Press any key to start again.");
+      const again = () => location.reload();
+      addEventListener("keydown", again);
+      addEventListener("pointerdown", again);
+    });
     const scene = new Scene(), cam = new PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 8e4);
     const net = makeNet(world), tex = makeTextures(renderer);
     ui.progress(0.61, "Gathering clouds");
@@ -90929,6 +90979,7 @@ var<${access}> ${name} : ${structName};`;
       t.sort((a5, b4) => a5 - b4);
       const scale3 = post.w * post.h / 37e5, ms = t[4];
       G3.bench = ms;
+      if (ms > 55) QUALITY.low.px = 55e4;
       apply(pick(ms / Math.max(0.45, Math.min(1, 0.35 + 0.65 * scale3)), gl));
       draw();
       await done();
@@ -90994,10 +91045,7 @@ var<${access}> ${name} : ${structName};`;
       if (a5 === "line" || a5 === "hover") {
         if (s === "edge") {
           const l = LINES[src];
-          if (a5 === "line" && l === game.line) {
-            go();
-            game.jump();
-          } else game.choose(l);
+          game.choose(l);
         }
         return;
       }
@@ -91148,12 +91196,6 @@ var<${access}> ${name} : ${structName};`;
       G3.step(+(dev.get("at") || 0.1));
       if (!dev.has("hold")) G3.hold = false;
     }
-    gpu?.lost?.then((i) => {
-      if (i.reason !== "destroyed") {
-        renderer.setAnimationLoop(null);
-        fail("Lost the picture", "The graphics card stopped answering. Reload the page to jump again.");
-      }
-    });
   }
   boot().catch((e) => {
     console.error(e.stack || e);

@@ -6,4 +6,4 @@ export const QUALITY = {
   ultra: { name: 'Ultra', px: 8.4e6, msaa: 4, K: 150, tiles: 3800, shafts: 6, steps: 28, near: 140, grass: 1.6, sharp: 0.2 } };
 export const ORDER = ['low', 'medium', 'high', 'ultra'];
 // typical milliseconds for one frame at "high" -> the step to start on
-export const pick = (ms, gl) => { const o = ms < 6 ? 'ultra' : ms < 13.5 ? 'high' : ms < 27 ? 'medium' : 'low'; return gl && o === 'ultra' ? 'high' : o; };
+export const pick = (ms, gl) => { const o = ms < 3.6 ? 'ultra' : ms < 13.5 ? 'high' : ms < 27 ? 'medium' : 'low'; return gl && o === 'ultra' ? 'high' : o; };
