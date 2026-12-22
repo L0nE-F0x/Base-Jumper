@@ -14,8 +14,8 @@ export function makeNet(world) {
   return { pos, nrm, linear, smooth };
 }
 export class Terrain {
-  constructor(world, net, buildFragment, { maxPatches = 2600 } = {}) {
-    this.world = world; this.K = 105; this.minLevel = -2; this.count = 0; this.tris = 0; this.cam = uniform(new THREE.Vector3()); this.uK = uniform(105);
+  constructor(world, net, buildFragment, { maxPatches = 6400 } = {}) {
+    this.world = world; this.K = 105; this.budget = 2400; this.ease = 1; this.minLevel = -2; this.count = 0; this.tris = 0; this.cam = uniform(new THREE.Vector3()); this.uK = uniform(105);
     // spacing per box: the largest sample spacing inside
     this.sp = []; { const P = world.P; let n = N / LEAF, a = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) a[j * n + i] = Math.max(P[((j * LEAF) * N + i * LEAF) * 4 + 3], P[(Math.min(j * LEAF + LEAF, N - 1) * N + Math.min(i * LEAF + LEAF, N - 1)) * 4 + 3]); this.sp.push(a); while (n > 1) { const m = n >> 1, b = new Float32Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) b[j * m + i] = Math.max(a[j * 2 * n + i * 2], a[j * 2 * n + i * 2 + 1], a[(j * 2 + 1) * n + i * 2], a[(j * 2 + 1) * n + i * 2 + 1]); this.sp.push(b); a = b; n = m; } }
     const g = (this.geometry = new THREE.InstancedBufferGeometry()), v = [], ix = [], S = G + 3;
@@ -36,13 +36,14 @@ export class Terrain {
   update(camera, lodPos = camera.position) {
     this.mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const e = this.mat.elements, pl = this.pl; // the four side planes only, so depth conventions do not matter
     for (let i = 0; i < 4; i++) { const r = i >> 1, s = i & 1 ? -1 : 1, a = e[3] + s * e[r], b = e[7] + s * e[4 + r], c = e[11] + s * e[8 + r], d = e[15] + s * e[12 + r], L = 1 / Math.hypot(a, b, c); pl[i * 4] = a * L; pl[i * 4 + 1] = b * L; pl[i * 4 + 2] = c * L; pl[i * 4 + 3] = d * L; }
-    this.cam.value.copy(lodPos); this.uK.value = this.K; this.count = 0; this.visit(6, 0, 0, lodPos.x, lodPos.y, lodPos.z); this.geometry.instanceCount = this.count; this.inst.clearUpdateRanges(); this.inst.addUpdateRange(0, this.count * 4); this.inst.needsUpdate = true; this.tris = this.count * this.triPer; }
+    this.cam.value.copy(lodPos); // detail reaches less far when a view would need more pieces than the budget, so nothing is ever left out
+    for (let n = 0; n < 7; n++) { this.k = this.K * this.ease; this.count = 0; this.visit(6, 0, 0, lodPos.x, lodPos.y, lodPos.z); if (this.count > this.budget * 1.08 && this.ease > 0.2) this.ease *= Math.max(0.72, Math.sqrt(this.budget / this.count)); else break; } this.uK.value = this.k; if (this.count < this.budget * 0.9 && this.ease < 1) this.ease = Math.min(1, this.ease * 1.006); this.geometry.instanceCount = this.count; this.inst.clearUpdateRanges(); this.inst.addUpdateRange(0, this.count * 4); this.inst.needsUpdate = true; this.tris = this.count * this.triPer; }
   flatList(L) { // every patch at one level, for pictures taken from far away
     const n = N / G >> L, c = Math.pow(2, L); this.uK.value = 1e7; this.count = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) this.inst.array.set([i * G * c, j * G * c, c, L], this.count++ * 4); this.geometry.instanceCount = this.count; this.inst.clearUpdateRanges(); this.inst.needsUpdate = true; }
   visit(L, i, j, cx, cy, cz) {
     const l = L + 2, n = (N / LEAF) >> l, b = this.world.boxes[l], o = (j * n + i) * 6, x0 = b[o] - 2, y0 = b[o + 1] - 2, z0 = b[o + 2] - 2, x1 = b[o + 3] + 2, y1 = b[o + 4] + 2, z1 = b[o + 5] + 2, p = this.pl;
     for (let q = 0; q < 16; q += 4) { const a = p[q], c = p[q + 1], d = p[q + 2]; if (a * (a > 0 ? x1 : x0) + c * (c > 0 ? y1 : y0) + d * (d > 0 ? z1 : z0) + p[q + 3] < 0) return; }
-    if (L > this.minLevel) { const dx = cx < x0 ? x0 - cx : cx > x1 ? cx - x1 : 0, dy = cy < y0 ? y0 - cy : cy > y1 ? cy - y1 : 0, dz = cz < z0 ? z0 - cz : cz > z1 ? cz - z1 : 0; const r = this.K * this.sp[l][j * n + i] * Math.pow(2, L); if (dx * dx + dy * dy + dz * dz < r * r) { this.visit(L - 1, i * 2, j * 2, cx, cy, cz); this.visit(L - 1, i * 2 + 1, j * 2, cx, cy, cz); this.visit(L - 1, i * 2, j * 2 + 1, cx, cy, cz); this.visit(L - 1, i * 2 + 1, j * 2 + 1, cx, cy, cz); return; } }
+    if (L > this.minLevel) { const dx = cx < x0 ? x0 - cx : cx > x1 ? cx - x1 : 0, dy = cy < y0 ? y0 - cy : cy > y1 ? cy - y1 : 0, dz = cz < z0 ? z0 - cz : cz > z1 ? cz - z1 : 0; const r = this.k * this.sp[l][j * n + i] * Math.pow(2, L); if (dx * dx + dy * dy + dz * dz < r * r) { this.visit(L - 1, i * 2, j * 2, cx, cy, cz); this.visit(L - 1, i * 2 + 1, j * 2, cx, cy, cz); this.visit(L - 1, i * 2, j * 2 + 1, cx, cy, cz); this.visit(L - 1, i * 2 + 1, j * 2 + 1, cx, cy, cz); return; } }
     const a = this.inst.array, c = this.count * 4; if (c >= a.length) return; const cell = Math.pow(2, L); a[c] = i * G * cell; a[c + 1] = j * G * cell; a[c + 2] = cell; a[c + 3] = L; this.count++;
   }
 }

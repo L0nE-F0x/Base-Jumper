@@ -22,7 +22,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:calc
 #load p{position:absolute;left:calc(118*var(--u));bottom:calc(100*var(--u));color:var(--dim)}
 #load.fail .bar{display:none}#load.fail p{bottom:auto;top:calc(100vh - 190*var(--u));max-width:calc(1100*var(--u));font-size:calc(27*var(--u));color:var(--bone);pointer-events:auto;user-select:text}
 /* title */
-#title::before,#edge::before,#result::before{content:"";position:absolute;left:0;bottom:0;width:78%;height:72%;background:radial-gradient(ellipse 100% 100% at 0% 100%,rgba(10,20,25,.74),rgba(10,20,25,.34) 46%,rgba(10,20,25,0) 72%)}
+#result::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,20,25,.80),rgba(10,20,25,.62) 30%,rgba(10,20,25,0) 60%)}
+.num,#result dd,.best,.rec{white-space:nowrap}
+#title::before,#edge::before{content:"";position:absolute;left:0;bottom:0;width:78%;height:72%;background:radial-gradient(ellipse 100% 100% at 0% 100%,rgba(10,20,25,.74),rgba(10,20,25,.34) 46%,rgba(10,20,25,0) 72%)}
 #title h1{position:absolute;left:calc(110*var(--u));bottom:calc(214*var(--u));font-size:calc(150*var(--u));letter-spacing:.01em}
 #title p{position:absolute;left:calc(118*var(--u));bottom:calc(164*var(--u));font-size:calc(27*var(--u))}
 #title .keys{position:absolute;left:calc(118*var(--u));bottom:calc(84*var(--u))}
@@ -65,7 +67,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:calc
 .mark span{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));padding-bottom:calc(8*var(--u))}
 .mark span::after{content:"";width:calc(13*var(--u));height:calc(13*var(--u));background:var(--orange);transform:rotate(45deg);box-shadow:0 0 0 calc(2*var(--u)) rgba(15,28,34,.6)}
 /* results */
-#result .panel{position:absolute;left:calc(110*var(--u));bottom:calc(84*var(--u));width:calc(720*var(--u))}
+#result .panel{position:absolute;left:calc(110*var(--u));bottom:calc(84*var(--u));width:calc(690*var(--u))}
 #result h2{font-size:calc(72*var(--u));margin-bottom:calc(10*var(--u))}
 #result .why{font-size:calc(25*var(--u));margin-bottom:calc(26*var(--u))}
 #result dl{margin:0 0 calc(22*var(--u));display:grid;grid-template-columns:1fr auto;row-gap:calc(8*var(--u));font-size:calc(24*var(--u))}

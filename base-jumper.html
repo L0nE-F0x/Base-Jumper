@@ -28,7 +28,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:calc
 #load .bar i{display:block;width:100%;height:100%;background:var(--orange);transform-origin:0 0;transform:scaleX(0);transition:transform .25s linear}
 #load p{position:absolute;left:calc(118*var(--u));bottom:calc(100*var(--u));color:var(--dim)}
 #load.fail .bar{display:none}#load.fail p{bottom:auto;top:calc(100vh - 190*var(--u));max-width:calc(1100*var(--u));font-size:calc(27*var(--u));color:var(--bone);pointer-events:auto;user-select:text}
-#title::before,#edge::before,#result::before{content:"";position:absolute;left:0;bottom:0;width:78%;height:72%;background:radial-gradient(ellipse 100% 100% at 0% 100%,rgba(10,20,25,.74),rgba(10,20,25,.34) 46%,rgba(10,20,25,0) 72%)}
+#result::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,20,25,.80),rgba(10,20,25,.62) 30%,rgba(10,20,25,0) 60%)}
+.num,#result dd,.best,.rec{white-space:nowrap}
+#title::before,#edge::before{content:"";position:absolute;left:0;bottom:0;width:78%;height:72%;background:radial-gradient(ellipse 100% 100% at 0% 100%,rgba(10,20,25,.74),rgba(10,20,25,.34) 46%,rgba(10,20,25,0) 72%)}
 #title h1{position:absolute;left:calc(110*var(--u));bottom:calc(214*var(--u));font-size:calc(150*var(--u));letter-spacing:.01em}
 #title p{position:absolute;left:calc(118*var(--u));bottom:calc(164*var(--u));font-size:calc(27*var(--u))}
 #title .keys{position:absolute;left:calc(118*var(--u));bottom:calc(84*var(--u))}
@@ -68,7 +70,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:calc
 .mark{position:absolute;left:0;top:0;font-family:Ravn;text-transform:uppercase;font-size:calc(21*var(--u));white-space:nowrap;opacity:0;transition:opacity .25s;will-change:transform}
 .mark span{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:calc(6*var(--u));padding-bottom:calc(8*var(--u))}
 .mark span::after{content:"";width:calc(13*var(--u));height:calc(13*var(--u));background:var(--orange);transform:rotate(45deg);box-shadow:0 0 0 calc(2*var(--u)) rgba(15,28,34,.6)}
-#result .panel{position:absolute;left:calc(110*var(--u));bottom:calc(84*var(--u));width:calc(720*var(--u))}
+#result .panel{position:absolute;left:calc(110*var(--u));bottom:calc(84*var(--u));width:calc(690*var(--u))}
 #result h2{font-size:calc(72*var(--u));margin-bottom:calc(10*var(--u))}
 #result .why{font-size:calc(25*var(--u));margin-bottom:calc(26*var(--u))}
 #result dl{margin:0 0 calc(22*var(--u));display:grid;grid-template-columns:1fr auto;row-gap:calc(8*var(--u));font-size:calc(24*var(--u))}
@@ -85020,9 +85022,11 @@ var<${access}> ${name} : ${structName};`;
     return { pos, nrm, linear, smooth };
   }
   var Terrain = class {
-    constructor(world, net, buildFragment, { maxPatches = 2600 } = {}) {
+    constructor(world, net, buildFragment, { maxPatches = 6400 } = {}) {
       this.world = world;
       this.K = 105;
+      this.budget = 2400;
+      this.ease = 1;
       this.minLevel = -2;
       this.count = 0;
       this.tris = 0;
@@ -85093,9 +85097,15 @@ var<${access}> ${name} : ${structName};`;
         pl[i * 4 + 3] = d2 * L;
       }
       this.cam.value.copy(lodPos);
-      this.uK.value = this.K;
-      this.count = 0;
-      this.visit(6, 0, 0, lodPos.x, lodPos.y, lodPos.z);
+      for (let n = 0; n < 7; n++) {
+        this.k = this.K * this.ease;
+        this.count = 0;
+        this.visit(6, 0, 0, lodPos.x, lodPos.y, lodPos.z);
+        if (this.count > this.budget * 1.08 && this.ease > 0.2) this.ease *= Math.max(0.72, Math.sqrt(this.budget / this.count));
+        else break;
+      }
+      this.uK.value = this.k;
+      if (this.count < this.budget * 0.9 && this.ease < 1) this.ease = Math.min(1, this.ease * 1.006);
       this.geometry.instanceCount = this.count;
       this.inst.clearUpdateRanges();
       this.inst.addUpdateRange(0, this.count * 4);
@@ -85119,7 +85129,7 @@ var<${access}> ${name} : ${structName};`;
       }
       if (L > this.minLevel) {
         const dx = cx < x0 ? x0 - cx : cx > x1 ? cx - x1 : 0, dy = cy < y0 ? y0 - cy : cy > y1 ? cy - y1 : 0, dz = cz < z0 ? z0 - cz : cz > z1 ? cz - z1 : 0;
-        const r = this.K * this.sp[l][j * n + i] * Math.pow(2, L);
+        const r = this.k * this.sp[l][j * n + i] * Math.pow(2, L);
         if (dx * dx + dy * dy + dz * dz < r * r) {
           this.visit(L - 1, i * 2, j * 2, cx, cy, cz);
           this.visit(L - 1, i * 2 + 1, j * 2, cx, cy, cz);
@@ -85901,7 +85911,7 @@ var<${access}> ${name} : ${structName};`;
           const c0 = a5.add(b4).add(c2).add(e).toVar();
           if (i === 0) {
             c0.assign(min(c0, vec3(24)));
-            const l = max(max(c0.x, c0.y), c0.z).mul(this.exposure), k = smoothstep2(0.85, 1.7, l);
+            const l = mix(dot(c0, vec3(0.2126, 0.7152, 0.0722)), max(max(c0.x, c0.y), c0.z), 0.25).mul(this.exposure), k = smoothstep2(0.85, 1.7, l);
             c0.mulAssign(k);
           }
           return vec4(max(c0, vec3(0)), 1);
@@ -87486,18 +87496,19 @@ var<${access}> ${name} : ${structName};`;
       this.cut = false;
       this.place(dt, this.pos, this.goal, this.up);
     }
-    canopy(dt, f, p, look, blend) {
+    canopy(dt, f, p, look, blend, turn = 0) {
       this.dt = dt;
       this.near = 0;
       const h = f.h, r = this.cut ? 1 : 1 - Math.exp(-2.4 * dt);
       d.set(h[0], -0.16 - f.dive * 0.12, h[1]).normalize();
       this.dir.lerp(d, r).normalize();
       this.roll = damp2(this.roll, 0, 3, dt);
-      const yaw = look[0], pit = clamp6(look[1] + 0.05, -0.9, 1.05), dx = this.dir.x, dz = this.dir.z, l = Math.hypot(dx, dz) || 1, cy = Math.cos(yaw), sy = Math.sin(yaw), hx = (dx * cy - dz * sy) / l, hz = (dx * sy + dz * cy) / l, cp = Math.cos(pit), sp = Math.sin(pit);
-      const arm = lerp2(5, 11.2, blend);
-      this.off.set(-hx * cp * arm, sp * arm + 1.9 * blend + 0.4, -hz * cp * arm);
+      const at = Math.abs(turn), yaw = look[0] + turn * 1.12, pit = clamp6(look[1] + 0.05 - at * 0.16, -0.9, 1.05), dx = this.dir.x, dz = this.dir.z, l = Math.hypot(dx, dz) || 1, cy = Math.cos(yaw), sy = Math.sin(yaw), hx = (dx * cy - dz * sy) / l, hz = (dx * sy + dz * cy) / l, cp = Math.cos(pit), sp = Math.sin(pit);
+      const arm = lerp2(5, 11.2, blend) + at * 1.6;
+      const bx = -f.v[0] / Math.max(f.speed, 1), by = -f.v[1] / Math.max(f.speed, 1), bz = -f.v[2] / Math.max(f.speed, 1), m = at * 2.6;
+      this.off.set(-hx * cp * arm + bx * m, sp * arm + 1.9 * blend + 0.4 + by * m * 0.5, -hz * cp * arm + bz * m);
       this.free(p, this.off, 1.2);
-      const w = V2().copy(p).addScaledVector(this.off, this.k), g = V2().set(p.x + hx * 6, p.y + 1.6 * blend + 0.3 - sp * 2, p.z + hz * 6);
+      const w = V2().copy(p).addScaledVector(this.off, this.k), g = V2().set(p.x + hx * 6 * (1 - at) + bx * m, p.y + 1.6 * blend + 0.3 - sp * 2 + by * m * 0.9, p.z + hz * 6 * (1 - at) + bz * m);
       this.apply(dt, w, g, UP, lerp2(this.fov, this.set.fov - 6, 0.5), this.cut ? 99 : 60);
     }
   };
@@ -87729,9 +87740,9 @@ var<${access}> ${name} : ${structName};`;
       const hs = shell(new T4.SphereGeometry(0.135, 40, 28), 0);
       this.helmet = new T4.Group();
       this.helmet.add(painted(hs, (x, y, z) => Math.abs(x) < 0.02 && y > -0.02 ? ORANGE : y < -0.062 ? CHAR : WHITE, hard));
-      const vs = shell(new T4.SphereGeometry(0.135, 30, 16, Math.PI * 0.5 - 1.12, 2.24, 1.13, 0.8), 45e-4);
+      const vs = shell(new T4.SphereGeometry(0.135, 30, 16, Math.PI * 1.5 - 1.12, 2.24, 1.13, 0.8), 45e-4);
       this.helmet.add(painted(vs, [0.02, 0.022, 0.03], glass));
-      const rim = shell(new T4.SphereGeometry(0.135, 34, 18, Math.PI * 0.5 - 1.2, 2.4, 1.06, 0.94), 22e-4);
+      const rim = shell(new T4.SphereGeometry(0.135, 34, 18, Math.PI * 1.5 - 1.2, 2.4, 1.06, 0.94), 22e-4);
       this.helmet.add(painted(rim, DARK, rub));
       this.root.add(this.helmet);
       const box = (w, h, d2, r, seg = 5) => {
@@ -87762,9 +87773,14 @@ var<${access}> ${name} : ${structName};`;
         return g;
       });
       this.sh = [0, 1].map(() => {
-        const g = box(0.095, 0.085, 0.27, 0.034, 5);
-        g.translate(0, -0.01, -0.055);
-        const m = painted(g, (x, y, z) => y < -0.035 ? WHITE : [0.04, 0.04, 0.045], rub);
+        const g = box(0.098, 0.092, 0.285, 0.036, 9), p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const z = p.getZ(i), toe = sstep(0, -0.14, z), heel = sstep(0.08, 0.14, z);
+          p.setXYZ(i, p.getX(i) * (1 - 0.16 * heel - 0.1 * toe + 0.1 * sstep(0.09, -0.03, Math.abs(z + 0.05))), p.getY(i) * (1 - 0.34 * toe * (p.getY(i) > 0 ? 1 : 0)) + 0.012 * toe * toe, z);
+        }
+        g.computeVertexNormals();
+        g.translate(0, -0.012, -0.058);
+        const m = painted(g, (x, y, z) => y < -0.046 ? [0.022, 0.023, 0.026] : y < -0.03 ? ORANGE : [0.046, 0.048, 0.054], rub);
         this.root.add(m);
         return m;
       });
@@ -87984,7 +88000,9 @@ var<${access}> ${name} : ${structName};`;
     c2.mulAssign(float(1).sub(seam.mul(0.45)).sub(half.mul(0.14)));
     c2.assign(mix(c2, C32(DARK).mul(0.6), k.greaterThan(0.5).and(k.lessThan(1.5)).select(1, 0)));
     c2.assign(mix(c2, C32(CHAR).mul(1.6), k.greaterThan(1.5).and(k.lessThan(2.5)).select(1, 0)));
-    c2.assign(mix(c2, C32(WHITE).mul(1.2), k.greaterThan(2.5).select(1, 0)));
+    c2.assign(mix(c2, C32(WHITE).mul(1.2), k.greaterThan(2.5).and(k.lessThan(3.5)).select(1, 0)));
+    const under = mix(mix(C32(ORANGE).mul(1.05), C32(WHITE).mul(1.3), step(1.5, m)), C32(CHAR).mul(1.9), step(2.5, m)).mul(float(1).sub(seam.mul(0.42)).sub(half.mul(0.12)));
+    c2.assign(mix(c2, under, k.greaterThan(3.5).select(1, 0)));
     return c2;
   });
   var Canopy = class {
@@ -87994,13 +88012,13 @@ var<${access}> ${name} : ${structName};`;
       this.nu = CELLS * 4;
       this.nv = 11;
       this.top = c2.grid(this.nu, this.nv, 0);
-      this.bot = c2.grid(this.nu, this.nv, 0);
+      this.bot = c2.grid(this.nu, this.nv, 4);
       this.nose = c2.grid(this.nu, 1, 1);
       this.stL = c2.grid(8, 2, 3);
       this.stR = c2.grid(8, 2, 3);
       this.sl = c2.grid(4, 4, 2);
       this.ri = [0, 1, 2, 3].map(() => c2.grid(1, 1, 2));
-      this.pc = c2.grid(12, 6, 3);
+      this.pc = c2.grid(12, 6, 2);
       this.mat = dressed(env, { gloss: 0.22, thin: 0.62, name: "canopy", paint: (u, k) => pattern(u, k.x), weave: 0 });
       this.mesh = c2.build(this.mat);
       this.group.add(this.mesh);
@@ -88115,9 +88133,9 @@ var<${access}> ${name} : ${structName};`;
           ln(...f, P[kk], P[kk + 1], P[kk + 2]);
         }
       }
-      const mid = (Math.round(nu / 2) * (nv + 1) + Math.round(nv * 0.55)) * 3, reach = lerp2(0.3, 2.6, sstep(0, 0.1, o)), b0 = [P[mid], P[mid + 1] + th * 0.8, P[mid + 2]], px2 = b0[0] + wind[0] * reach + 0.12 * Math.sin(t * 5), py2 = b0[1] + wind[1] * reach + 0.1 * Math.sin(t * 7), pz2 = b0[2] + wind[2] * reach;
+      const mid = (Math.round(nu / 2) * (nv + 1) + Math.round(nv * 0.55)) * 3, limp = sstep(0.86, 1, o), reach = lerp2(lerp2(0.3, 2.6, sstep(0, 0.1, o)), 1.15, limp), b0 = [P[mid], P[mid + 1] + th * 0.8, P[mid + 2]], px2 = b0[0] + wind[0] * reach + 0.12 * Math.sin(t * 5), py2 = b0[1] + lerp2(wind[1], 0.02, limp) * reach + 0.07 * Math.sin(t * 7), pz2 = b0[2] + lerp2(wind[2], 1.35, limp) * reach;
       ln(...b0, px2, py2, pz2);
-      const sz = 0.42 * sstep(0, 0.07, o) * lerp2(1, 0.55, sstep(0.9, 1, o));
+      const sz = 0.42 * sstep(0, 0.07, o) * lerp2(1, 0.42, limp);
       {
         const W = wind, ax = Math.abs(W[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], u = [W[1] * ax[2] - W[2] * ax[1], W[2] * ax[0] - W[0] * ax[2], W[0] * ax[1] - W[1] * ax[0]], ul = Math.hypot(...u) || 1;
         u.forEach((_, i) => u[i] /= ul);
@@ -88548,6 +88566,10 @@ var<${access}> ${name} : ${structName};`;
         const y = Math.atan2(-this.landH[0], -this.landH[1]), sp = Math.hypot(this.landV[0], this.landV[2]);
         rig.quaternion.identity();
         q12.setFromAxisAngle(UP2, y);
+        if (this.turnA === void 0 || this.st < 0.02) this.turnA = y;
+        const want = Math.atan2(this.p.x - START.x, this.p.z - START.z), dy = Math.atan2(Math.sin(want - this.turnA), Math.cos(want - this.turnA));
+        if (sp < 1.3) this.turnA += dy * (1 - Math.exp(-2.6 * dt));
+        q12.setFromAxisAngle(UP2, this.turnA);
         if (this.res.wet) {
           B3.stand(g, this.t);
           hp = -0.3;
@@ -88576,11 +88598,13 @@ var<${access}> ${name} : ${structName};`;
         q12.setFromAxisAngle(UP2, y);
         q2.setFromAxisAngle(v1.set(1, 0, 0), sstep(0, 0.85, c2) * 1.5);
         W.group.quaternion.copy(q12).multiply(q2);
-        W.group.position.set(0, -sstep(0.15, 0.9, c2) * 0.75, 0);
+        W.group.position.set(0, -sstep(0.15, 0.9, c2) * 0.8, 0);
+        W.group.scale.z = lerp2(1, 0.13, sstep(0.3, 1, c2));
         this.open = damp2(this.open, 0.46, 1.5, dt);
         const P = B3.pose;
         W.update(dt, this.open, 0.2, 0.2, [[P[18], P[19], P[20]], [P[27], P[28], P[29]]], [0, 0.3, 0.9], 1.5 * (1 - c2));
       } else {
+        W.group.scale.z = 1;
         W.group.position.set(0, 0, 0);
         W.group.quaternion.identity();
         W.group.visible = out;
@@ -88603,11 +88627,27 @@ var<${access}> ${name} : ${structName};`;
       if (S === "crash" && this.st > 0.12 && f.open < 0.3) W.group.visible = false;
     }
     // ---- the camera -------------------------------------------------------------------------------------------
+    handover(sec) {
+      this.bt = 0;
+      this.bd = sec;
+      this.bp = (this.bp || V4()).copy(this.cam.position).sub(this.p);
+      this.bq = (this.bq || Q()).copy(this.cam.quaternion);
+    }
+    ease(dt) {
+      if (this.bt >= 1) return;
+      this.bt = Math.min(1, this.bt + dt / this.bd);
+      const e = sstep(0, 1, this.bt), cm = this.cam;
+      v1.copy(cm.position).sub(this.p);
+      cm.position.lerpVectors(this.bp, v1, e).add(this.p);
+      cm.quaternion.slerpQuaternions(this.bq, cm.quaternion, e);
+      cm.updateMatrixWorld();
+    }
     view(dt) {
       const S = this.state, c2 = this.chase, f = this.f, inp = this.input;
       if (this.cut) {
         c2.snap();
         this.cut = false;
+        this.bt = 1;
       }
       if (S === "title") {
         const a5 = Math.atan2(START.dir[1], START.dir[0]) + 0.6 + Math.sin(this.clock * 0.05) * 0.05 + this.drift(0, 0.1), hx = Math.cos(a5), hz = Math.sin(a5), rx = -hz, rz = hx;
@@ -88641,8 +88681,15 @@ var<${access}> ${name} : ${structName};`;
         c2.k = 1;
         c2.apply(dt, v1, v2, UP2, this.set.fov - 4, 5.5);
       } else if (S === "air") {
-        if (f.mode === "canopy" || f.open > 0.12) {
-          const e = f.mode === "canopy" ? 1 : sstep(0.12, 0.9, f.open);
+        if (f.mode === "canopy" || f.open > 0) {
+          const e = f.mode === "canopy" ? 1 : sstep(0, 0.34, f.open);
+          if (this.openT !== this.jumps) {
+            this.openT = this.jumps;
+            this.handover(0.7);
+            this.turnTo = f.nearPt && f.near < 45 ? -Math.sign((f.nearPt[0] - f.p[0]) * -f.h[1] + (f.nearPt[2] - f.p[2]) * f.h[0]) || 1 : 1;
+            this.turn = 0;
+          }
+          this.turn = damp2(this.turn, f.mode === "canopy" ? 0 : 1, f.mode === "canopy" ? 1.5 : 3.4, dt);
           this.look[0] += inp.lookX;
           this.look[1] = clamp6(this.look[1] + inp.lookY, -0.75, 1.1);
           inp.lookX = inp.lookY = 0;
@@ -88651,7 +88698,7 @@ var<${access}> ${name} : ${structName};`;
             this.look[0] = damp2(this.look[0], 0, 0.8, dt);
             this.look[1] = damp2(this.look[1], 0, 0.8, dt);
           }
-          c2.canopy(dt, f, this.p, this.look, e);
+          c2.canopy(dt, f, this.p, this.look, e, this.turn * this.turnTo);
         } else {
           inp.lookX = inp.lookY = 0;
           const p = this.p;
@@ -88667,35 +88714,33 @@ var<${access}> ${name} : ${structName};`;
           } else {
             if (this.blendT !== this.jumps) {
               this.blendT = this.jumps;
-              this.bt = 0;
-              this.bp = c2.cam.position.clone().sub(p);
-              this.bq = c2.cam.quaternion.clone();
+              this.handover(0.8);
             }
             c2.fly(dt, f, p);
-            if (this.bt < 1) {
-              this.bt = Math.min(1, this.bt + dt / 0.8);
-              const e = sstep(0, 1, this.bt), cm = this.cam;
-              v1.copy(cm.position).sub(p);
-              v1.lerpVectors(this.bp, v1, e);
-              cm.position.copy(p).add(v1);
-              q12.copy(this.bq).slerp(cm.quaternion, e);
-              cm.quaternion.copy(q12);
-              cm.updateMatrixWorld();
-            }
           }
         }
+        this.ease(dt);
       } else if (S === "crash") {
         c2.near = 0;
         c2.place(dt, c2.pos, c2.goal, c2.up);
       } else if (S === "down") {
-        const a5 = this.orbit + Math.PI * 0.86 + this.st * 0.085 + (this.look[0] += inp.lookX), r = lerp2(8.5, 6.4, sstep(0, 4, this.st)), y = 1 + 0.5 * sstep(0, 5, this.st);
-        this.look[1] = clamp6(this.look[1] + inp.lookY, -0.5, 0.9);
+        if (this.downT !== this.jumps) {
+          this.downT = this.jumps;
+          this.handover(2.4);
+          c2.snap();
+          this.look[0] = this.look[1] = 0;
+        }
+        this.look[0] += inp.lookX;
+        this.look[1] = clamp6(this.look[1] + inp.lookY, -0.45, 0.9);
         inp.lookX = inp.lookY = 0;
-        v1.set(this.p.x + Math.sin(a5) * r, this.p.y + y + this.look[1] * 4, this.p.z + Math.cos(a5) * r);
-        const gy = Math.max(0.2, this.ground.height(v1.x, v1.z)) + 0.7;
+        const mx = START.x - this.p.x, mz = START.z - this.p.z, ml = Math.hypot(mx, mz) || 1, a5 = Math.atan2(mz, mx) + this.look[0] + Math.sin(this.st * 0.06) * 0.1, hx = Math.cos(a5), hz = Math.sin(a5), r = 6.6 + 0.8 * sstep(2, 9, this.st), up = clamp6((START.y - this.p.y) / ml * 0.44, 0.12, 0.34);
+        v1.set(this.p.x - hx * r, this.p.y + 0.62 + this.look[1] * 4.5, this.p.z - hz * r);
+        const gy = Math.max(0.25, this.ground.height(v1.x, v1.z)) + 0.85;
         v1.y = Math.max(v1.y, gy);
-        v2.set(this.p.x, this.p.y + 1.5 + 0.9 * sstep(0.5, 4, this.st), this.p.z);
-        c2.apply(dt, v1, v2, UP2, 58, 2.4);
+        const sd = 2.35 * (innerWidth > innerHeight ? 1 : 0.3);
+        v2.set(this.p.x + hx * 14 + hz * sd * 3.1, v1.y + (14 + r) * (up - this.look[1] * 0.5), this.p.z + hz * 14 - hx * sd * 3.1);
+        c2.apply(dt, v1, v2, UP2, 56, 3);
+        this.ease(dt);
       }
     }
     drift(i, k) {
@@ -89580,7 +89625,7 @@ var<${access}> ${name} : ${structName};`;
         this.ty = y;
         E.tapeMark.style.bottom = (y * 100).toFixed(1) + "%";
       }
-      const s = g.score, on = s.live && !can;
+      const s = g.score, on = s.live && !can && s.chain > 25;
       this.cls(E.prox, "on", on || this.bankT > 0);
       if (on) {
         this.cls(E.prox, "bank", false);
@@ -89589,7 +89634,7 @@ var<${access}> ${name} : ${structName};`;
         this.text(E.prox.children[2], f.near < 25 ? `${Math.max(1, Math.round(f.near))} m from the rock` : "Get close again");
         this.wasLive = true;
         this.bankT = 0;
-      } else if (this.wasLive) {
+      } else if (this.wasLive && !s.live) {
         this.wasLive = false;
         this.bankT = 1.5;
         this.cls(E.prox, "bank", true);
@@ -89783,10 +89828,10 @@ var<${access}> ${name} : ${structName};`;
 
   // src/quality.js
   var QUALITY = {
-    low: { name: "Low", px: 1e6, msaa: 0, K: 55, shafts: 0, steps: 9, near: 45, grass: 0, sharp: 0.6 },
-    medium: { name: "Medium", px: 21e5, msaa: 4, K: 78, shafts: 3, steps: 14, near: 70, grass: 0.5, sharp: 0.4 },
-    high: { name: "High", px: 375e4, msaa: 4, K: 110, shafts: 5, steps: 22, near: 100, grass: 1, sharp: 0.25 },
-    ultra: { name: "Ultra", px: 84e5, msaa: 4, K: 155, shafts: 6, steps: 28, near: 140, grass: 1.6, sharp: 0.2 }
+    low: { name: "Low", px: 1e6, msaa: 0, K: 55, tiles: 1e3, shafts: 0, steps: 9, near: 45, grass: 0, sharp: 0.6 },
+    medium: { name: "Medium", px: 21e5, msaa: 4, K: 78, tiles: 1500, shafts: 3, steps: 14, near: 70, grass: 0.5, sharp: 0.4 },
+    high: { name: "High", px: 375e4, msaa: 4, K: 110, tiles: 2300, shafts: 5, steps: 22, near: 100, grass: 1, sharp: 0.25 },
+    ultra: { name: "Ultra", px: 84e5, msaa: 4, K: 150, tiles: 3800, shafts: 6, steps: 28, near: 140, grass: 1.6, sharp: 0.2 }
   };
   var ORDER = ["low", "medium", "high", "ultra"];
   var pick = (ms, gl) => {
@@ -89929,6 +89974,7 @@ var<${access}> ${name} : ${structName};`;
       post.resize(Math.round(W * k), Math.round(H * k));
       post.sharp.value = q.sharp;
       terr.K = q.K;
+      terr.budget = q.tiles;
       env.shafts.value = q.shafts;
       water.steps.value = q.steps;
       forest.reach(q.near);
@@ -90180,6 +90226,25 @@ var<${access}> ${name} : ${structName};`;
     renderer.setAnimationLoop(frame);
     await paint2();
     ui.ready();
+    if (dev.has("cam")) {
+      const q = dev.get("cam").split(",").map(Number), yaw = q[3] * Math.PI / 180, pit = q[4] * Math.PI / 180;
+      G3.hold = true;
+      const place = () => {
+        cam.position.set(q[0], q[1] < 0 ? Math.max(0, ground.height(q[0], q[2])) - q[1] : q[1], q[2]);
+        cam.fov = q[5] || 60;
+        cam.updateProjectionMatrix();
+        cam.lookAt(cam.position.x + Math.sin(yaw) * Math.cos(pit), cam.position.y + Math.sin(pit), cam.position.z - Math.cos(yaw) * Math.cos(pit));
+        cam.updateMatrixWorld();
+      };
+      place();
+      G3.place = (s) => {
+        s.split(",").map(Number).forEach((v, i) => q[i] = v);
+        place();
+      };
+      ui.root.style.display = "none";
+      game.rig.visible = false;
+      game.wind.group.visible = false;
+    }
     if (dev.has("hold")) G3.hold = true;
     if (dev.has("play")) {
       G3.hold = true;
