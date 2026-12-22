@@ -87199,7 +87199,7 @@ var<${access}> ${name} : ${structName};`;
           A2[a5 + 3] = high ? 0.13 + r * 0.12 : (field > 0.5 ? 0.13 : 0.2) + r * 0.13;
           B3[a5] = t * 6.283;
           B3[a5 + 1] = r;
-          B3[a5 + 2] = high ? -1 : t * 41 % 1 < 0.1 ? 1 + Math.floor(hash2(i >> 4, j >> 4, 3) * 1.5 + r * 2.6) : 0;
+          B3[a5 + 2] = high ? -1 : t * 41 % 1 < 0.2 ? 1 + Math.floor(hash2(i >> 4, j >> 4, 3) * 1.5 + r * 2.6) : 0;
           B3[a5 + 3] = 0;
           n++;
         }
@@ -90213,31 +90213,31 @@ var<${access}> ${name} : ${structName};`;
       const now = this.ctx.currentTime, L = this.L, f = g.f, S = g.state, air = S === "air", can = air && f.mode === "canopy", sm = (k, v, r = 6) => this.sm[k] = damp2(this.sm[k] ?? v, v, r, dt || 0.016);
       const quiet = g.paused ? 0.25 : 1, sp = sm("sp", air ? f.speed : 0, 7), s = clamp6(sp / 80, 0, 1.15), t = this.t, gust = 0.5 + 0.28 * Math.sin(t * 0.9 + Math.sin(t * 0.31) * 2) + 0.22 * Math.sin(t * 2.3 + Math.sin(t * 0.7) * 1.4), set2 = (p, v, k = 0.05) => p.setTargetAtTime(v, now, k);
       const w = can ? 0.55 : 1, pull = sm("pull", air && !can ? Math.max(0, f.pitch) + Math.abs(f.bank) * 0.35 : 0, 5);
-      set2(L.rumble.v, 0.95 * Math.pow(s, 2.1) * w * quiet);
+      set2(L.rumble.v, 0.36 * Math.pow(s, 2.1) * w * quiet);
       set2(L.rumble.f, 80 + 130 * s);
-      const base = 0.75 * Math.pow(s, 1.55) * w * quiet;
+      const base = 1.22 * Math.pow(s, 1.55) * w * quiet;
       set2(L.left.v, base * (0.86 + 0.22 * gust));
       set2(L.right.v, base * (1.08 - 0.22 * gust));
       set2(L.left.f, 230 + 620 * s + 60 * gust);
       set2(L.right.f, 250 + 640 * s - 50 * gust);
-      set2(L.air.v, 0.17 * Math.pow(s, 2.5) * quiet * w);
-      set2(L.air.f, 1100 + 700 * s);
+      set2(L.air.v, 0.55 * Math.pow(s, 2.5) * quiet * w);
+      set2(L.air.f, 1300 + 1100 * s);
       const near = sm("near", air && !can ? sstep(26, 3, f.near) : 0, 9);
-      set2(L.rock.v, 1.15 * near * Math.pow(s, 1.3) * (0.7 + 0.3 * Math.sin(t * 17 + Math.sin(t * 5))) * quiet, 0.03);
+      set2(L.rock.v, 2.9 * near * Math.pow(s, 1.3) * (0.7 + 0.3 * Math.sin(t * 17 + Math.sin(t * 5))) * quiet, 0.03);
       set2(L.rock.f, 380 + 520 * near + 200 * s, 0.03);
       if (f.nearPt && near > 0.02) {
         const dx = f.nearPt[0] - f.p[0], dz = f.nearPt[2] - f.p[2];
         set2(L.rock.p, clamp6((dx * -f.h[1] + dz * f.h[0]) / 12, -0.8, 0.8), 0.04);
       }
       const op = air && f.open > 0 && !can ? sstep(0.1, 0.4, f.open) : 0;
-      set2(L.cloth.v, ((can ? 0.045 + 0.05 * sstep(9, 17, f.speed) : 0.34 * Math.pow(s, 1.25) * (0.75 + pull * 0.7)) + op * 0.4) * quiet);
+      set2(L.cloth.v, ((can ? 0.1 + 0.1 * sstep(9, 17, f.speed) : 0.34 * Math.pow(s, 1.25) * (0.75 + pull * 0.7)) + op * 0.4) * quiet);
       set2(L.cloth.f, can ? 420 : 240 + 260 * s + op * 200);
       set2(L.cloth.r1, (can ? 9 : 17) + 15 * s + 3 * gust);
       set2(L.cloth.r2, (can ? 14 : 29) + 19 * s);
       const c2 = g.cam.position, still = sm("still", air && !can ? 0.15 : can ? 0.75 : 1, 1.6) * (S === "crash" ? 0.4 : 1) * quiet, high = sstep(250, 1100, c2.y);
-      set2(L.breeze.v, (0.055 + 0.085 * gust) * still * (0.45 + 0.75 * high));
+      set2(L.breeze.v, (0.22 + 0.28 * gust) * still * (0.45 + 0.75 * high));
       set2(L.breeze.f, 240 + 190 * gust);
-      set2(L.hush.v, 0.01 * still * (0.4 + gust) * (0.4 + high));
+      set2(L.hush.v, 0.03 * still * (0.4 + gust) * (0.4 + high));
       this.scan = (this.scan || 0) - dt;
       if (this.scan <= 0) {
         this.scan = 0.2;
@@ -90279,30 +90279,30 @@ var<${access}> ${name} : ${structName};`;
         this.sq = c2.y < 90 ? (best > 0 ? 1 : 0) * sstep(90, 6, c2.y) : 0;
       }
       const deaf = air && !can ? 0.55 : 1;
-      set2(L.falls.v, 0.62 * sm("fq", this.fq, 3) * deaf * quiet, 0.1);
-      set2(L.fallLow.v, 0.55 * this.sm.fq * deaf * quiet, 0.1);
+      set2(L.falls.v, 0.95 * sm("fq", this.fq, 3) * deaf * quiet, 0.1);
+      set2(L.fallLow.v, 0.24 * this.sm.fq * deaf * quiet, 0.1);
       set2(L.falls.f, 500 + 1500 * sstep(0.02, 0.5, this.sm.fq));
       set2(L.falls.p, clamp6(sm("fp", this.fp, 4), -0.8, 0.8));
-      set2(L.river.v, 0.17 * sm("rq", this.rq, 3) * deaf * quiet * (0.85 + 0.15 * Math.sin(t * 3.1)));
+      set2(L.river.v, 0.46 * sm("rq", this.rq, 3) * deaf * quiet * (0.85 + 0.15 * Math.sin(t * 3.1)));
       set2(L.river.p, clamp6(sm("rp", this.rp, 4), -0.8, 0.8));
-      set2(L.shore.v, 0.1 * sm("sq", this.sq || 0, 2) * deaf * quiet * (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9 + Math.sin(t * 0.23) * 3), 2)));
+      set2(L.shore.v, 0.3 * sm("sq", this.sq || 0, 2) * deaf * quiet * (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9 + Math.sin(t * 0.23) * 3), 2)));
       if (!g.paused && (can || S === "down" || S === "result") && c2.y < 260) {
         this.bird -= dt;
         this.bell -= dt;
         const lo = sstep(260, 30, c2.y);
         if (this.bird <= 0) {
           this.bird = 2.2 + this.rnd() * 6;
-          this.sing(lo * 0.05);
+          this.sing(lo * 0.075);
         }
         if (this.bell <= 0) {
           this.bell = 1.6 + this.rnd() * 7;
-          this.ring(lo * 0.035);
+          this.ring(lo * 0.06);
         }
       } else if (!g.paused && (S === "edge" || S === "title")) {
         this.bird -= dt;
         if (this.bird <= 0) {
           this.bird = 9 + this.rnd() * 14;
-          this.pipit(0.018);
+          this.pipit(0.034);
         }
       }
     }
