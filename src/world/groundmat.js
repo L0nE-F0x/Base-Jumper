@@ -34,7 +34,8 @@ export function groundMaterial(env, tex, cover, opts = {}) {
         p.x.add(p.z.mul(0.69)).div(67),
         y.add(p.x.mul(0.32)).sub(p.z.mul(0.13)).div(12)
       ).toVar();
-      const beds = grab(tex.slab,q.add(g.xy.mul(0.038)),q.dFdx(),q.dFdy()).toVar();
+      const bedGrad = d => vec2(d.x.add(d.z.mul(0.69)).div(67),d.y.add(d.x.mul(0.32)).sub(d.z.mul(0.13)).div(12));
+      const beds = grab(tex.slab,q.add(g.xy.mul(0.038)),bedGrad(px),bedGrad(py)).toVar();
       const seam = smoothstep(0.48,0.22,beds.w).mul(face);
       const quartz = smoothstep(0.67,0.89,beds.w).mul(smoothstep(0.46,0.69,m.z)).mul(face);
       col.mulAssign(mix(vec3(1),vec3(0.34,0.38,0.43),seam));
@@ -54,7 +55,7 @@ export function groundMaterial(env, tex, cover, opts = {}) {
       const wood = cv.x.toVar(); g.assign(mix(g, vec3(0.030, 0.046, 0.015).mul(c.z.mul(1.2).add(b.z.mul(0.9))), wood.mul(0.92))); gn.assign(vec3(a.x.sub(0.5).mul(nr).add(b.x.sub(0.5).mul(md.mul(0.6).add(0.3))).add(c.x.sub(0.5).mul(wood.mul(1.6).add(0.45))), 0, a.y.sub(0.5).mul(nr).add(b.y.sub(0.5).mul(md.mul(0.6).add(0.3))).add(c.y.sub(0.5).mul(wood.mul(1.6).add(0.45)))).mul(1.15));
       // scree below the walls, bare stones high up, gravel by the water
       const sa = top(tex.stone, 5.3, 0.4).toVar(), sb = top(tex.stone, 31, 0.8).toVar(), scr = smoothstep(0.075, 0.17, slope.add(wob.mul(0.08))).mul(smoothstep(0.75, 0.2, wood)).mul(0.62).add(smoothstep(760, 1230, y).mul(0.60)).add(cv.w.mul(0.95).mul(float(1).sub(field))).toVar(); const sw = smoothstep(0.40, 0.58, scr.add(sb.z.sub(0.5).mul(0.75)).add(b.w.sub(0.5).mul(0.35)).add(wob.mul(0.25))).toVar(); If(sw.greaterThan(0.01), () => { const st = sa.w.mul(0.5).add(sb.w.mul(0.5)), sc = mix(vec3(0.095, 0.094, 0.094), vec3(0.34, 0.325, 0.30), st).mul(sb.z.mul(0.7).add(0.62)).toVar(); sc.assign(mix(sc, vec3(0.285, 0.265, 0.215).mul(sa.w.mul(0.8).add(0.6)), cv.w.mul(smoothstep(110, 60, y)))); g.assign(mix(g, sc, sw)); gn.assign(mix(gn, vec3(sa.x.sub(0.5).mul(nr.mul(1.2)).add(sb.x.sub(0.5).mul(1.1)), 0, sa.y.sub(0.5).mul(nr.mul(1.2)).add(sb.y.sub(0.5).mul(1.1))), sw)); gh.assign(mix(gh, sb.z, sw)); }); const heather = smoothstep(0.52,0.8,b.w.mul(0.55).add(c.w.mul(0.45))).mul(smoothstep(300,760,y)).mul(sw.oneMinus());
-      groundC.assign(mix(g.mul(vec3(0.84,0.86,0.92)),vec3(0.16,0.064,0.04),heather.mul(0.8)));
+      groundC.assign(mix(g.mul(vec3(0.92,0.87,1.12)),vec3(0.16,0.064,0.04),heather.mul(0.8)));
     });
     const rw = smoothstep(0.34, 0.66, rockW.add(rh.sub(gh).mul(0.55).mul(rockW.mul(4).mul(float(1).sub(rockW))))).toVar(); alb.assign(mix(groundC, rockC, rw)); n.assign(normalize(N.add(mix(gn, rn.mul(0.85), rw))));
     // --- snow: high, on the shady side, in hollows
