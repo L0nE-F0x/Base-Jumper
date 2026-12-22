@@ -61,7 +61,7 @@ try {
   };
   if (site) {
     await p.goto(site,{waitUntil:'domcontentloaded'});
-    await shot('site');
+    await p.screenshot({path:path.join(root,'shots',tag+'-site.jpg'),scale:'css',quality:92});
     await tap('.hero-copy a[data-play]');
     await p.waitForURL('**/play/');
     if(hash) { await p.goto(new URL('#'+hash,p.url()).href); await p.reload(); }
